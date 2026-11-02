@@ -1,0 +1,102 @@
+import { create } from 'zustand';
+import { clearBackup, readBackup, type Backup } from './io/backup';
+import type { FileHandle } from './io/file';
+import { createDemoProject } from './model/project';
+import type { Project } from './model/types';
+
+export type Zoom = 'day' | 'week' | 'month';
+export type View = 'gantt' | 'resources' | 'workload';
+
+const HISTORY_MAX = 100;
+
+interface AppState {
+  project: Project;
+  selectedId: number | null;
+  selectedResourceId: number | null;
+  view: View;
+  past: Project[];
+  future: Project[];
+  fileHandle: FileHandle | null;
+  fileName: string | null;
+  dirty: boolean;
+  zoom: Zoom;
+  helpOpen: boolean;
+  /** Backup of unsaved work found at startup, until restored or discarded. */
+  recovery: Backup | null;
+  /** Resource histogram below the Gantt chart. */
+  showHistogram: boolean;
+
+  select(id: number | null): void;
+  selectResource(id: number | null): void;
+  setView(view: View): void;
+  setZoom(zoom: Zoom): void;
+  setHelpOpen(open: boolean): void;
+  restoreRecovery(): void;
+  discardRecovery(): void;
+  toggleHistogram(): void;
+  /** Applies a change to the project and records it in the undo history. */
+  apply(fn: (p: Project) => Project): void;
+  undo(): void;
+  redo(): void;
+  load(project: Project, fileHandle: FileHandle | null, fileName: string | null): void;
+  markSaved(fileHandle: FileHandle | null, fileName: string): void;
+}
+
+export const useStore = create<AppState>()((set, get) => ({
+  project: createDemoProject(),
+  selectedId: null,
+  selectedResourceId: null,
+  view: 'gantt',
+  past: [],
+  future: [],
+  fileHandle: null,
+  fileName: null,
+  dirty: false,
+  zoom: 'day',
+  helpOpen: false,
+  recovery: readBackup(),
+  showHistogram: false,
+
+  select: (selectedId) => set({ selectedId }),
+  selectResource: (selectedResourceId) => set({ selectedResourceId }),
+  setView: (view) => set({ view }),
+  setZoom: (zoom) => set({ zoom }),
+  setHelpOpen: (helpOpen) => set({ helpOpen }),
+  toggleHistogram: () => set({ showHistogram: !get().showHistogram }),
+
+  apply: (fn) => {
+    const { project, past } = get();
+    const next = fn(project);
+    if (next === project) return;
+    set({ project: next, past: [...past, project].slice(-HISTORY_MAX), future: [], dirty: true });
+  },
+
+  undo: () => {
+    const { past, project, future } = get();
+    if (!past.length) return;
+    set({ project: past[past.length - 1], past: past.slice(0, -1), future: [project, ...future], dirty: true });
+  },
+
+  redo: () => {
+    const { past, project, future } = get();
+    if (!future.length) return;
+    set({ project: future[0], past: [...past, project], future: future.slice(1), dirty: true });
+  },
+
+  load: (project, fileHandle, fileName) =>
+    set({ project, fileHandle, fileName, past: [], future: [], dirty: false, selectedId: null, selectedResourceId: null }),
+
+  markSaved: (fileHandle, fileName) => set({ fileHandle, fileName, dirty: false }),
+
+  restoreRecovery: () => {
+    const { recovery } = get();
+    if (!recovery) return;
+    get().load(recovery.project, null, recovery.fileName);
+    set({ dirty: true, recovery: null }); // still to be saved
+  },
+
+  discardRecovery: () => {
+    clearBackup();
+    set({ recovery: null });
+  },
+}));
