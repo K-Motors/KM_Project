@@ -1,11 +1,10 @@
-# Builds the desktop app for Linux, Windows and macOS and attaches the installers
-# to a draft GitHub release. Run it by pushing a version tag (e.g. v0.2.0) or manually.
-name: Desktop release
+# On a version tag (e.g. v0.2.0): builds the desktop app for Linux, Windows and macOS,
+# and the web version, and attaches them all to a draft GitHub release.
+name: Release
 
 on:
   push:
     tags: ['v*']
-  workflow_dispatch:
 
 permissions:
   contents: write
@@ -27,6 +26,16 @@ jobs:
     runs-on: ${{ matrix.platform }}
     steps:
       - uses: actions/checkout@v4
+
+      # Fails within seconds rather than building a release with the wrong version number.
+      - name: Check that the tag matches the version in package.json
+        shell: bash
+        run: |
+          version="v$(node -p "require('./package.json').version")"
+          if [ "$version" != "${GITHUB_REF_NAME}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match package.json version ($version)."
+            exit 1
+          fi
 
       - name: Install Linux dependencies
         if: matrix.platform == 'ubuntu-22.04'
@@ -50,12 +59,28 @@ jobs:
       - run: npm ci
 
       - uses: tauri-apps/tauri-action@v0
+        id: tauri
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          tagName: v__VERSION__
-          releaseName: KM Project v__VERSION__
-          releaseBody: Desktop installers for Linux, Windows and macOS.
+          tagName: ${{ github.ref_name }}
+          releaseName: KM Project ${{ github.ref_name }}
+          releaseBody: |
+            Desktop installers for Linux, Windows and macOS, and the web version
+            (km-project-web-*.zip: unzip it on any static web server).
           releaseDraft: true
           prerelease: false
           args: ${{ matrix.args }}
+
+      # The web version was built by the step above (dist/); only attached once, from Linux.
+      - name: Attach the web version
+        if: matrix.platform == 'ubuntu-22.04'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          name="km-project-web-${GITHUB_REF_NAME}.zip"
+          (cd dist && zip -qr "../$name" .)
+          gh api --method POST \
+            -H "Content-Type: application/zip" \
+            "https://uploads.github.com/repos/${GITHUB_REPOSITORY}/releases/${{ steps.tauri.outputs.releaseId }}/assets?name=$name" \
+            --input "$name" > /dev/null

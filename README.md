@@ -79,11 +79,13 @@ npx tauri build --bundles deb   # a single bundle type (deb, rpm, appimage, msi,
 
 ### Releases
 
-The `Desktop release` GitHub workflow builds the installers for Linux (`.deb`, `.rpm`, `.AppImage`), Windows (`.msi`, `.exe`) and macOS (`.dmg`, Apple Silicon and Intel), and attaches them to a **draft** GitHub release:
+Pushing a version tag (`v*`) runs the `Release` GitHub workflow. It builds the desktop installers for Linux (`.deb`, `.rpm`, `.AppImage`), Windows (`.msi`, `.exe`) and macOS (`.dmg`, Apple Silicon and Intel), plus the web version (`km-project-web-v….zip`), and attaches them to a **draft** GitHub release:
 
-1. Bump `version` in `package.json` (the desktop app reads it from there; also update `src-tauri/Cargo.toml`).
-2. Push a tag: `git tag v0.2.0 && git push origin v0.2.0` (or run the workflow manually from the *Actions* tab).
+1. Bump `version` in `package.json` (the desktop app reads it from there; also update `src-tauri/Cargo.toml`) and commit.
+2. Push a matching tag: `git tag v0.2.0 && git push origin v0.2.0`. The workflow stops right away if the tag does not match the version.
 3. Review the draft release on GitHub and publish it.
+
+To install the web version, unzip `km-project-web-v….zip` on any static web server (any folder). It must be served over HTTP(S): opening `index.html` directly from the disk does not work.
 
 The installers are not code-signed: Windows SmartScreen and macOS Gatekeeper show a warning on first launch (on macOS: right-click › *Open*).
 
@@ -189,7 +191,7 @@ Switch views with the buttons on the left of the toolbar:
 
 ```
 src-tauri/              Desktop app (Tauri): configuration, permissions, icons, minimal Rust entry point
-.github/workflows/      Desktop release builds (on version tags)
+.github/workflows/      Release builds on version tags: desktop installers and web version
 public/favicon.svg      App icon (source of the desktop icons: `npx tauri icon public/favicon.svg`)
 src/
 ├── model/              Pure logic, no UI — unit tested
