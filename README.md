@@ -81,9 +81,11 @@ npx tauri build --bundles deb   # a single bundle type (deb, rpm, appimage, msi,
 
 Pushing a version tag (`v*`) runs the `Release` GitHub workflow. It builds the desktop installers for Linux (`.deb`, `.rpm`, `.AppImage`), Windows (`.msi`, `.exe`) and macOS (`.dmg`, Apple Silicon and Intel), plus the web version (`km-project-web-v….zip`), and attaches them to a **draft** GitHub release:
 
-1. Bump `version` in `package.json` (the desktop app reads it from there; also update `src-tauri/Cargo.toml`) and commit.
+1. Bump `version` in `package.json` (the desktop app reads it from there; also update `src-tauri/Cargo.toml`) and commit. `npm run release-notes` previews the notes of the commits since the last tag.
 2. Push a matching tag: `git tag v0.2.0 && git push origin v0.2.0`. The workflow stops right away if the tag does not match the version.
 3. Review the draft release on GitHub and publish it.
+
+The release notes are generated from the [Conventional Commits](https://www.conventionalcommits.org) since the previous tag, grouped by type (features, fixes, documentation…), with [git-cliff](https://git-cliff.org) and `cliff.toml`. Commits that do not follow the convention are left out.
 
 To install the web version, unzip `km-project-web-v….zip` on any static web server (any folder). It must be served over HTTP(S): opening `index.html` directly from the disk does not work.
 
