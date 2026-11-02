@@ -189,7 +189,7 @@ Switch views with the buttons on the left of the toolbar:
 
 ```
 src-tauri/              Desktop app (Tauri): configuration, permissions, icons, minimal Rust entry point
-.github/workflows/      CI (tests + build) and desktop release builds
+.github/workflows/      Desktop release builds (on version tags)
 public/favicon.svg      App icon (source of the desktop icons: `npx tauri icon public/favicon.svg`)
 src/
 ├── model/              Pure logic, no UI — unit tested
