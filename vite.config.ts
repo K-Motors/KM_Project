@@ -3,6 +3,8 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
+  // Relative asset paths: the web version works from any folder of a web server.
+  base: './',
   // Keep Rust errors visible when running inside `tauri dev`.
   clearScreen: false,
   server: {
