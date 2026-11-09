@@ -28,6 +28,9 @@ fn set_pending_file(app: &tauri::AppHandle, path: &Path) -> String {
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_fs::init())
+        // Keeps access to the files opened or saved by the user across restarts
+        // (recent files, last file reopened at startup). Must come after the fs plugin.
+        .plugin(tauri_plugin_persisted_scope::init())
         .plugin(tauri_plugin_dialog::init())
         .manage(PendingFile::default())
         .invoke_handler(tauri::generate_handler![take_pending_file])

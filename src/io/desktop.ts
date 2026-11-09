@@ -1,5 +1,5 @@
 // Desktop app (Tauri) integration: system file dialogs, direct file access, files opened
-// from the file manager, window title and close confirmation.
+// from the file manager, recent files, window title and close confirmation.
 // Only loaded in the desktop app (dynamic imports), so the web version does not ship it.
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from '@tauri-apps/api/event';
@@ -12,6 +12,7 @@ import type { Project } from '../model/types';
 import { useStore } from '../store';
 import { flushBackup } from './backup';
 import { readProject, suggestedFileName, type DesktopFile, type OpenResult } from './file';
+import { useRecentFiles } from './recent';
 
 const fileName = (path: string) => path.split(/[\\/]/).pop() ?? path;
 
@@ -52,6 +53,17 @@ export async function saveDesktopFile(
   return { handle: { path, name: fileName(path) }, name: fileName(path) };
 }
 
+/** Opens a file of the "Recent files" list; a file that cannot be read is removed from the list. */
+export async function openRecentFile(path: string) {
+  if (!confirmDiscard()) return;
+  try {
+    showOpened(await openPath(path));
+  } catch (e) {
+    useRecentFiles.getState().remove(path);
+    alert(`Cannot open ${path}:\n${e instanceof Error ? e.message : String(e)}\n\nIt has been removed from the recent files.`);
+  }
+}
+
 /** Opens a file given by the system (double-click in the file manager). */
 async function openFromSystem(path: string) {
   if (!confirmDiscard()) return;
@@ -79,6 +91,12 @@ export async function setupDesktop() {
   updateTitle();
   useStore.subscribe(updateTitle);
 
+  // Recent files: every .kmproj file opened or saved (imported XML files have no file handle).
+  useStore.subscribe((s, prev) => {
+    const file = s.fileHandle as DesktopFile | null;
+    if (file && file !== prev.fileHandle) useRecentFiles.getState().add(file);
+  });
+
   // Closing the window: confirm when there are unsaved changes.
   await win.onCloseRequested(async (event) => {
     flushBackup();
@@ -94,4 +112,21 @@ export async function setupDesktop() {
   });
   const pending = await invoke<string | null>('take_pending_file');
   if (pending) await openFromSystem(pending);
+  else await reopenLastFile();
+}
+
+/**
+ * Reopens the last file at startup, unless unsaved work is waiting to be restored.
+ * Silent if the file cannot be read (moved, deleted, drive not mounted).
+ */
+async function reopenLastFile() {
+  const { recovery, dirty } = useStore.getState();
+  const last = useRecentFiles.getState().files[0];
+  if (recovery || dirty || !last) return;
+  try {
+    const r = await openPath(last.path);
+    if (!useStore.getState().dirty) showOpened(r);
+  } catch {
+    // Keep the demo project; the file stays in the list in case it comes back.
+  }
 }

@@ -168,6 +168,11 @@ button:disabled { opacity: 0.45; cursor: default; }
 }
 .menu-items button:hover { background: var(--selected); }
 .menu-items kbd { color: var(--muted); font: inherit; font-size: 11px; }
+.menu-separator { height: 1px; margin: 4px 0; background: var(--border); }
+.menu-heading { padding: 2px 8px; color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; }
+.menu-empty { padding: 2px 8px; color: var(--faint); font-style: italic; }
+.menu-file { max-width: 320px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-items button.menu-minor { color: var(--muted); }
 .views { gap: 0; }
 .views button { border-radius: 0; margin-left: -1px; }
 .views button:first-child { border-radius: 4px 0 0 4px; margin-left: 0; }

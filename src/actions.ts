@@ -105,6 +105,11 @@ export async function openProject() {
   }
 }
 
+/** Opens a file of the "Recent files" list (desktop app). */
+export async function openRecent(path: string) {
+  await (await import('./io/desktop')).openRecentFile(path);
+}
+
 /** Loads an opened file, with the import report for an MS Project XML file. */
 export function showOpened(r: OpenResult) {
   state().load(r.project, r.handle, r.name);

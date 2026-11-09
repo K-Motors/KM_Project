@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import * as actions from '../actions';
+import { isDesktop } from '../io/file';
+import { useRecentFiles } from '../io/recent';
 import { useStore, type View, type Zoom } from '../store';
 import { useTheme, type Theme } from '../theme';
 
@@ -19,6 +21,7 @@ const FILE_ITEMS: [string, string, () => void][] = [
 /** "File" drop-down menu: closes on item click, outside click or Escape. */
 function FileMenu() {
   const [open, setOpen] = useState(false);
+  const recent = useRecentFiles((s) => s.files);
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -55,6 +58,31 @@ function FileMenu() {
               <kbd>{shortcut}</kbd>
             </button>
           ))}
+          {isDesktop && (
+            <>
+              <div className="menu-separator" role="separator" />
+              <div className="menu-heading">Recent files</div>
+              {recent.length === 0 && <div className="menu-empty">None</div>}
+              {recent.map((f) => (
+                <button
+                  key={f.path}
+                  role="menuitem"
+                  title={f.path}
+                  onClick={() => {
+                    setOpen(false);
+                    void actions.openRecent(f.path);
+                  }}
+                >
+                  <span className="menu-file">{f.name}</span>
+                </button>
+              ))}
+              {recent.length > 0 && (
+                <button role="menuitem" className="menu-minor" onClick={() => useRecentFiles.getState().clear()}>
+                  <span>Clear recent files</span>
+                </button>
+              )}
+            </>
+          )}
         </div>
       )}
     </div>

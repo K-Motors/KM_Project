@@ -64,8 +64,9 @@ The same application is also packaged as a desktop app with [Tauri](https://taur
 
 - **Open / Save** use the system dialogs, and *Save* (Ctrl+S) writes back to the same file in every case (no download).
 - Double-clicking a `.kmproj` file opens it in KM Project.
+- **File › Recent files** lists the last 10 projects opened or saved, and the last one is reopened at startup (unless a file was double-clicked, or unsaved work is waiting to be restored).
 - Closing the window with unsaved changes asks for confirmation.
-- The app can only read and write the files chosen in the system dialogs (or opened from the file manager).
+- The app can only read and write the files chosen in the system dialogs (or opened from the file manager); this access is kept across restarts for the recent files.
 
 ### Development
 

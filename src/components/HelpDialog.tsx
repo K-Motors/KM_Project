@@ -254,6 +254,10 @@ export function HelpDialog() {
             Safari, it downloads the file instead.
           </p>
           <p>
+            In the desktop app, <b>File › Recent files</b> lists the last projects opened or saved, and the last one is
+            reopened at startup.
+          </p>
+          <p>
             Whatever the browser, unsaved work is also copied to the browser storage after each change. If the tab is
             closed or the browser crashes, a banner offers to <b>restore</b> it at the next start. This copy is only a
             safety net: it is removed once the project is saved, and it is lost if the browser data is cleared.
