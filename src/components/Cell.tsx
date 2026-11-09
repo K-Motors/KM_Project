@@ -55,6 +55,20 @@ interface DateCellProps extends Omit<CellProps, 'value' | 'onCommit'> {
 /** Editable date cell: type dd/mm/yyyy, or pick the date from the browser's date picker. */
 export function DateCell({ day, onCommit, className = '', ...rest }: DateCellProps) {
   const pickerRef = useRef<HTMLInputElement>(null);
+  const commitRef = useRef(onCommit);
+  commitRef.current = onCommit;
+
+  // The date is committed on the native "change" event only (a day is picked).
+  // React's onChange also fires on "input", which WebKit sends while browsing months
+  // in the picker: committing then would change the date, and could close the picker.
+  useEffect(() => {
+    const input = pickerRef.current;
+    if (!input) return;
+    const onChange = () => input.value && commitRef.current(formatDay(isoToDay(input.value)));
+    input.addEventListener('change', onChange);
+    return () => input.removeEventListener('change', onChange);
+  }, []);
+
   const openPicker = () => {
     const input = pickerRef.current;
     if (!input) return;
@@ -82,7 +96,6 @@ export function DateCell({ day, onCommit, className = '', ...rest }: DateCellPro
         type="date"
         tabIndex={-1}
         aria-hidden
-        onChange={(e) => e.target.value && onCommit(formatDay(isoToDay(e.target.value)))}
       />
     </div>
   );

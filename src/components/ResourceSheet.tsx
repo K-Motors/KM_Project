@@ -140,7 +140,7 @@ function AbsenceEditor({ resource }: { resource: Resource }) {
             <div className="th" />
           </div>
           {resource.absences.map((a, i) => (
-            <div key={`${a.start}-${i}`} className="tr" style={{ height: ROW_H }}>
+            <div key={i} className="tr" style={{ height: ROW_H }}>
               <DateCell day={isoToDay(a.start)} onCommit={date(i, 'start')} />
               <DateCell day={isoToDay(a.end)} onCommit={date(i, 'end')} />
               <Cell value={a.label ?? ''} onCommit={(v) => update(i, { label: v.trim() || undefined })} />
