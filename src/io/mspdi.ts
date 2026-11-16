@@ -167,6 +167,8 @@ export function importMspdi(xml: string, fallbackName = 'Imported project'): Imp
     }
     const pct = clampPercent(num(t, 'PercentComplete'));
     if (pct) task.percentComplete = pct;
+    const notes = text(t, 'Notes');
+    if (notes) task.notes = notes;
     return task;
   });
 

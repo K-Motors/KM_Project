@@ -5,6 +5,7 @@ import { addLink, removeLink, updateTask } from '../model/ops';
 import { displayEnd, displayStart, type Schedule, type TaskSchedule } from '../model/scheduler';
 import type { LinkType } from '../model/types';
 import { useStore } from '../store';
+import { useDoubleClick } from './doubleClick';
 import { ROW_H, TimelineHeader, useTimeline } from './timeline';
 
 const BAR_H = 14;
@@ -28,7 +29,8 @@ export function GanttChart({ sched }: { sched: Schedule }) {
   const project = useStore((s) => s.project);
   const zoom = useStore((s) => s.zoom);
   const selectedId = useStore((s) => s.selectedId);
-  const { apply, select } = useStore.getState();
+  const { apply, select, openTaskDialog } = useStore.getState();
+  const isDoubleClick = useDoubleClick();
   const svgRef = useRef<SVGSVGElement>(null);
   const [drag, setDrag] = useState<Drag | null>(null);
 
@@ -62,9 +64,10 @@ export function GanttChart({ sched }: { sched: Schedule }) {
     if (e.button !== 0) return;
     e.stopPropagation();
     e.preventDefault();
+    select(id);
+    if (kind === 'move' && isDoubleClick(id)) return openTaskDialog(id);
     svgRef.current!.setPointerCapture(e.pointerId);
     const p = pt(e);
-    select(id);
     setDrag({ kind, id, x0: p.x, x: p.x, y: p.y });
   };
 
@@ -108,14 +111,21 @@ export function GanttChart({ sched }: { sched: Schedule }) {
     const off = dragging && drag.kind === 'move' ? dragDelta : 0;
     const x1 = x(ts.start) + off;
     const x2 = Math.max(x1 + 2, x(ts.end) + off + (dragging && drag.kind === 'resize' ? dragDelta : 0));
-    const tip = `${t.name}\n${formatDay(displayStart(ts, base))} → ${formatDay(displayEnd(ts, base))}\n${ts.percent}% complete`;
+    const tip = `${t.name}\n${formatDay(displayStart(ts, base))} → ${formatDay(displayEnd(ts, base))}\n${ts.percent}% complete${t.notes ? `\n\n${t.notes}` : ''}`;
     // Progress boundary, measured in working days so that non-working days are not counted.
     const xp = Math.min(progressX(ts) + off, x2);
 
     if (ts.summary) {
       const top = y + 8;
       return (
-        <g key={t.id} className="summary-bar" onPointerDown={() => select(t.id)}>
+        <g
+          key={t.id}
+          className="summary-bar"
+          onPointerDown={() => {
+            select(t.id);
+            if (isDoubleClick(t.id)) openTaskDialog(t.id);
+          }}
+        >
           <title>{tip}</title>
           <path d={`M${x1},${top} H${x2} V${top + 10} L${x2 - 5},${top + 5} H${x1 + 5} L${x1},${top + 10} Z`} />
           {ts.percent > 0 && <rect className="summary-progress" x={x1} y={top + 1} width={xp - x1} height={3} />}

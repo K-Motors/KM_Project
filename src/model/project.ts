@@ -100,6 +100,7 @@ export function parseProject(text: string): Project {
       type: LINK_TYPES.includes(l.type) ? (l.type as LinkType) : 'FS',
       lag: Math.round(num(l.lag ?? 0, `lag of task ${i + 1}`)),
     })),
+    ...(t.notes ? { notes: str(t.notes, `notes of task ${i + 1}`) } : {}),
   }));
   const resources: Resource[] = arr(raw.resources).map((r: Raw, i) => ({
     id: num(r.id, `resource ${i + 1} has no id`),

@@ -21,6 +21,8 @@ interface AppState {
   dirty: boolean;
   zoom: Zoom;
   helpOpen: boolean;
+  /** Task shown in the task information dialog. */
+  taskDialogId: number | null;
   /** Backup of unsaved work found at startup, until restored or discarded. */
   recovery: Backup | null;
   /** Resource histogram below the Gantt chart. */
@@ -31,6 +33,7 @@ interface AppState {
   setView(view: View): void;
   setZoom(zoom: Zoom): void;
   setHelpOpen(open: boolean): void;
+  openTaskDialog(id: number | null): void;
   restoreRecovery(): void;
   discardRecovery(): void;
   toggleHistogram(): void;
@@ -54,6 +57,7 @@ export const useStore = create<AppState>()((set, get) => ({
   dirty: false,
   zoom: 'day',
   helpOpen: false,
+  taskDialogId: null,
   recovery: readBackup(),
   showHistogram: false,
 
@@ -62,6 +66,7 @@ export const useStore = create<AppState>()((set, get) => ({
   setView: (view) => set({ view }),
   setZoom: (zoom) => set({ zoom }),
   setHelpOpen: (helpOpen) => set({ helpOpen }),
+  openTaskDialog: (taskDialogId) => set({ taskDialogId }),
   toggleHistogram: () => set({ showHistogram: !get().showHistogram }),
 
   apply: (fn) => {
@@ -84,7 +89,7 @@ export const useStore = create<AppState>()((set, get) => ({
   },
 
   load: (project, fileHandle, fileName) =>
-    set({ project, fileHandle, fileName, past: [], future: [], dirty: false, selectedId: null, selectedResourceId: null }),
+    set({ project, fileHandle, fileName, past: [], future: [], dirty: false, selectedId: null, selectedResourceId: null, taskDialogId: null }),
 
   markSaved: (fileHandle, fileName) => set({ fileHandle, fileName, dirty: false }),
 

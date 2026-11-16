@@ -194,6 +194,7 @@ function GanttActions() {
       <div className="group">
         <button onClick={() => actions.addTask()} title="Insert a task (Insert)">+ Task</button>
         <button onClick={actions.deleteSelected} disabled={!hasSelection} title="Delete the task (Delete)">Delete</button>
+        <button onClick={actions.openSelectedTask} disabled={!hasSelection} title="Edit the task and its notes (Shift+Enter, or double-click the task)">Info…</button>
         <button onClick={actions.outdentSelected} disabled={!hasSelection} title="Outdent (Alt+Shift+←)">⇤</button>
         <button onClick={actions.indentSelected} disabled={!hasSelection} title="Indent (Alt+Shift+→)">⇥</button>
         <button onClick={() => actions.moveSelected(-1)} disabled={!hasSelection} title="Move up (Alt+Shift+↑)">↑</button>

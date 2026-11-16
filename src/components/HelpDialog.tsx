@@ -57,6 +57,7 @@ const SHORTCUTS: [string, string][] = [
   ['Ctrl+Z / Ctrl+Y', 'Undo / Redo'],
   ['Insert', 'Insert a task below the selection'],
   ['Delete', 'Delete the selected task (and its subtasks)'],
+  ['Shift+Enter', 'Open the task information dialog'],
   ['Alt+Shift+→ / ←', 'Indent / Outdent'],
   ['Alt+Shift+↑ / ↓', 'Move the task among its siblings'],
   ['↑ / ↓', 'Select the previous / next task'],
@@ -236,6 +237,20 @@ export function HelpDialog() {
             In the Gantt view, the <b>Histogram</b> button shows the same histogram below the Gantt chart, on the same
             time scale, to compare the load with the tasks. Pick the resource in its list; the period of the selected
             task is highlighted.
+          </p>
+        </section>
+
+        <section>
+          <h2>Task information and notes</h2>
+          <p>
+            Double-click a task (on its row number or its bar in the Gantt chart), press <kbd>Shift+Enter</kbd> or
+            click <b>Info…</b> to open the <b>task information</b> dialog. It edits all the fields of the task at once,
+            with the same formats as the table, plus free multi-line <b>notes</b>. <b>OK</b> applies everything as a
+            single change (one Ctrl+Z undoes it); <b>Cancel</b> or <kbd>Esc</kbd> discards it.
+          </p>
+          <p>
+            A small note icon in the <code>#</code> column shows the tasks that have notes; hover the row number or
+            the bar to read them. Notes are also imported from ProjectLibre.
           </p>
         </section>
 

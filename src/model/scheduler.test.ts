@@ -148,7 +148,7 @@ describe('input and files', () => {
   });
 
   it('reads back a saved project unchanged', () => {
-    const p = project([{ ...task(1, 5), percentComplete: 40 }, { ...task(2, 2, [fs(1, -1)]), constraintStart: '2026-02-02' }]);
+    const p = project([{ ...task(1, 5), percentComplete: 40, notes: 'Line 1\nLine 2' }, { ...task(2, 2, [fs(1, -1)]), constraintStart: '2026-02-02' }]);
     expect(parseProject(serializeProject(p))).toEqual(p);
     expect(isoToDay(p.startDate)).toBeGreaterThan(0);
   });

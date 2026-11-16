@@ -6,16 +6,18 @@ import { findResourceByName, moveTaskTo, planMove, setPredecessors, setTaskResou
 import { displayEnd, displayStart, type Schedule } from '../model/scheduler';
 import { useStore } from '../store';
 import { Cell, DateCell } from './Cell';
+import { useDoubleClick } from './doubleClick';
 import { HEADER_H, ROW_H } from './timeline';
 
 export function TaskTable({ sched }: { sched: Schedule }) {
   const project = useStore((s) => s.project);
   const selectedId = useStore((s) => s.selectedId);
-  const { apply, select } = useStore.getState();
+  const { apply, select, openTaskDialog } = useStore.getState();
   const { tasks } = project;
   const base = sched.baseCal;
   const tableRef = useRef<HTMLDivElement>(null);
   const [rowDrag, setRowDrag] = useState<{ id: number; gap: number } | null>(null);
+  const isDoubleClick = useDoubleClick();
 
   // --- Row drag and drop (grab a row by its number) ---
 
@@ -24,6 +26,7 @@ export function TaskTable({ sched }: { sched: Schedule }) {
     e.preventDefault();
     (document.activeElement as HTMLElement | null)?.blur(); // commits the cell being edited
     select(id);
+    if (isDoubleClick(id)) return openTaskDialog(id);
     const y0 = e.clientY;
     let active = false;
     const gapAt = (clientY: number) => {
@@ -83,8 +86,17 @@ export function TaskTable({ sched }: { sched: Schedule }) {
             style={{ height: ROW_H }}
             onMouseDown={focus}
           >
-            <div className="cell num grip" title="Drag to move the task" onPointerDown={(e) => startRowDrag(e, t.id)}>
+            <div
+              className="cell num grip"
+              title={`${t.notes ? `${preview(t.notes)}\n\n` : ''}Drag to move the task, double-click to edit it`}
+              onPointerDown={(e) => startRowDrag(e, t.id)}
+            >
               {i + 1}
+              {t.notes && (
+                <svg className="note-icon" width="9" height="10" viewBox="0 0 9 10" aria-label="Has notes">
+                  <path d="M0.5,0.5 H6 L8.5,3 V9.5 H0.5 Z M2,4 H7 M2,6 H7 M2,8 H5" />
+                </svg>
+              )}
             </div>
             <Cell
               value={t.name}
@@ -187,4 +199,9 @@ export function TaskTable({ sched }: { sched: Schedule }) {
       </div>
     </div>
   );
+}
+
+/** Beginning of the notes, for the row tooltip. */
+function preview(notes: string): string {
+  return notes.length > 300 ? `${notes.slice(0, 300)}…` : notes;
 }

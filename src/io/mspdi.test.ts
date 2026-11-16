@@ -44,7 +44,9 @@ const XML = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
     <Task><UID>10</UID><ID>1</ID><Name>Design</Name><OutlineLevel>1</OutlineLevel><Summary>1</Summary>
       <Duration>PT80H0M0S</Duration></Task>
     <Task><UID>11</UID><ID>2</ID><Name>Mockups</Name><OutlineLevel>2</OutlineLevel>
-      <Duration>PT24H0M0S</Duration><PercentComplete>50</PercentComplete></Task>
+      <Duration>PT24H0M0S</Duration><PercentComplete>50</PercentComplete>
+      <Notes>Two variants.
+Ask the client.</Notes></Task>
     <Task><UID>12</UID><ID>3</ID><Name>Review</Name><OutlineLevel>2</OutlineLevel>
       <Duration>PT12H0M0S</Duration>
       <PredecessorLink><PredecessorUID>11</PredecessorUID><Type>1</Type><LinkLag>9600</LinkLag><LagFormat>7</LagFormat></PredecessorLink>
@@ -95,6 +97,8 @@ describe('MS Project XML import', () => {
     ]);
     const [, mockups, review, , build] = p.tasks;
     expect(mockups.percentComplete).toBe(50);
+    expect(mockups.notes).toBe('Two variants.\nAsk the client.');
+    expect(review.notes).toBeUndefined();
     expect(review.predecessors).toEqual([{ taskId: mockups.id, type: 'FS', lag: 2 }]);
     expect(build.predecessors).toEqual([{ taskId: mockups.id, type: 'SS', lag: 1 }]);
     expect(build.constraintStart).toBe('2026-02-02');

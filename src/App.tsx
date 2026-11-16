@@ -4,6 +4,7 @@ import { GanttView } from './components/GanttView';
 import { HelpDialog } from './components/HelpDialog';
 import { isDesktop } from './io/file';
 import { ResourceSheet } from './components/ResourceSheet';
+import { TaskDialog } from './components/TaskDialog';
 import { Toolbar } from './components/Toolbar';
 import { WorkloadView } from './components/WorkloadView';
 import { formatDay } from './model/dates';
@@ -20,7 +21,9 @@ function useShortcuts() {
       const s = useStore.getState();
       const ctrl = e.ctrlKey || e.metaKey;
       const key = e.key.toLowerCase();
-      if (e.key === 'F1') {
+      if (s.taskDialogId !== null) {
+        return; // the dialog handles its own keys (Enter, Esc)
+      } else if (e.key === 'F1') {
         e.preventDefault();
         s.setHelpOpen(true);
       } else if (ctrl && key === 's') {
@@ -41,6 +44,8 @@ function useShortcuts() {
         s.redo();
       } else if (s.view !== 'gantt') {
         return; // the shortcuts below act on tasks
+      } else if (e.key === 'Enter' && e.shiftKey) {
+        actions.openSelectedTask();
       } else if (e.key === 'Insert') {
         actions.addTask();
       } else if (e.key === 'Delete') {
@@ -131,6 +136,7 @@ export function App() {
         </span>
       </footer>
       <HelpDialog />
+      <TaskDialog sched={sched} />
     </div>
   );
 }

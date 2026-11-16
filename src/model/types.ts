@@ -24,6 +24,8 @@ export interface Task {
   /** Percent complete, 0–100 (omitted = 0). */
   percentComplete?: number;
   predecessors: Link[];
+  /** Free multi-line notes (omitted = none). */
+  notes?: string;
 }
 
 export interface Absence {

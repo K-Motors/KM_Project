@@ -54,6 +54,12 @@ export const indentSelected = () => withSelected(ops.indentTask);
 export const outdentSelected = () => withSelected(ops.outdentTask);
 export const moveSelected = (dir: -1 | 1) => withSelected((p, id) => ops.moveTask(p, id, dir));
 
+/** Opens the task information dialog for the selected task. */
+export function openSelectedTask() {
+  const { selectedId, project, openTaskDialog } = state();
+  if (project.tasks.some((t) => t.id === selectedId)) openTaskDialog(selectedId);
+}
+
 // --- Resources ---
 
 /** Returns false if a resource with this name already exists. */
