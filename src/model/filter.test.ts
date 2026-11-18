@@ -32,8 +32,9 @@ function project(): Project {
       task(6, 'Release', 0, 1, { predecessors: [{ taskId: 5, type: 'FS', lag: 0 }] }),
     ],
     resources: [
-      { id: 10, name: 'Alice', capacity: 100, absences: [] },
-      { id: 11, name: 'Bob', capacity: 100, absences: [] },
+      { id: 10, name: 'Alice', capacity: 100, absences: [], groups: ['Design', 'Mechanics'] },
+      { id: 11, name: 'Bob', capacity: 100, absences: [], groups: ['Mechanics'] },
+      { id: 12, name: 'Carol', capacity: 100, absences: [] },
     ],
     assignments: [
       { taskId: 2, resourceId: 10, units: 100 },
@@ -68,6 +69,18 @@ describe('Gantt filter', () => {
   it('filters by resource, or tasks without resources', () => {
     expect(rows({ resource: 10 })).toEqual([0, 1]);
     expect(rows({ resource: 'none' })).toEqual([3, 4, 5]);
+  });
+
+  it('filters by resource group, case ignored', () => {
+    expect(rows({ group: 'Design' })).toEqual([0, 1]);
+    expect(rows({ group: 'mechanics' })).toEqual([0, 1, 2]);
+    expect(rows({ group: 'Mechanics', resource: 11 })).toEqual([0, 2]);
+    expect(activeFilter({ ...NO_FILTER, group: 'design' }, project())?.group).toBe('Design');
+  });
+
+  it('ignores a group that no resource belongs to any more', () => {
+    expect(rows({ group: 'Software' })).toEqual([0, 1, 2, 3, 4, 5]);
+    expect(activeFilter({ ...NO_FILTER, group: 'Software' }, project())).toBeNull();
   });
 
   it('ignores a resource that no longer exists', () => {

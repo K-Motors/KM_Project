@@ -17,7 +17,7 @@ It runs entirely in the browser — no server, no account — and stores project
   - **percent complete** per task, rolled up to summary tasks and to the whole project (weighted by duration), shown as a darker band inside the Gantt bars;
   - circular dependencies are detected and refused.
 - **Gantt interactions**: drag a bar to move it, drag its right edge to change its duration, drag the round handle onto another task to link them, double-click a link to delete it. Day / week / month zoom, today marker, non-working days shaded.
-- **Filter** the Gantt rows by name, resource, status (not started, in progress, completed, late) and period; the summary tasks of the tasks found stay visible.
+- **Filter** the Gantt rows by name, resource, resource group, status (not started, in progress, completed, late) and period; the summary tasks of the tasks found stay visible.
 - **Resource vacations** are already taken into account by the scheduler: a task stretches over the days off of the resources assigned to it, and those days are hatched on its bar.
 - **Open / Save / Save as** `.kmproj` files, undo / redo (100 steps), warning before losing unsaved changes.
 - **Emergency backup**: unsaved work is copied to the browser storage after each change; if the tab is closed or the browser crashes, a banner offers to restore it at the next start. The backup is removed once the project is saved.
@@ -26,15 +26,15 @@ It runs entirely in the browser — no server, no account — and stores project
 
 ### Resources and workload
 
-- **Resources view**: resource sheet with capacity (100% = full time) and days off per resource.
+- **Resources view**: resource sheet with groups (trades such as `Mechanics;Electronics`, several per resource), capacity (100% = full time) and days off per resource.
 - **Assignments**: several resources per task with an allocation percentage, typed in the Gantt table (`Alice;Bob[50%]`); unknown names offer to create the resource. Task durations are fixed: assigning resources does not change them.
 - **Resource histogram in the Gantt view** (*Histogram* toolbar button, shown or hidden): the load of a chosen resource on the same time scale as the Gantt chart, with the selected task's period highlighted.
-- **Workload view**: days of work per resource and per period (following the zoom), overloads in red, days off hatched, expandable to the tasks behind the load, plus a histogram of the selected resource against its capacity.
+- **Workload view**: days of work per resource and per period (following the zoom), overloads in red, days off hatched, expandable to the tasks behind the load, plus a histogram of the selected resource against its capacity. Can be limited to the resources of one group.
 
 ### Import from ProjectLibre
 
 - **Open…** also accepts MS Project XML (MSPDI) files. In ProjectLibre, use *File › Save As* and choose *MS Project XML*.
-- Imported: task hierarchy, durations, milestones, % complete, the four link types with lags, "start no earlier than" / "must start on" constraints, project calendar (working week and days off), work resources with their capacity and days off, assignments with their units.
+- Imported: task hierarchy, durations, milestones, % complete, the four link types with lags, "start no earlier than" / "must start on" constraints, project calendar (working week and days off), work resources with their capacity, group and days off, assignments with their units.
 - An import report lists what could not be imported exactly: durations or lags that are not whole days (rounded), percentage or elapsed lags, other constraint types, material resources, resource-specific working weeks.
 - French public holidays are turned off after an import so that dates match the original file.
 - The imported project is not saved yet: *Save* asks where to create the `.kmproj` file.

@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { existingGroup, inGroup } from '../model/groups';
 import type { Schedule } from '../model/scheduler';
 import { computeWorkload, formatDays, periodLoad, sumLoad, type ResourceLoad, type TaskLoad } from '../model/workload';
 import { useStore } from '../store';
@@ -12,6 +13,7 @@ export function WorkloadView({ sched }: { sched: Schedule }) {
   const project = useStore((s) => s.project);
   const zoom = useStore((s) => s.zoom);
   const selectedId = useStore((s) => s.selectedResourceId);
+  const group = useStore((s) => existingGroup(s.project, s.workloadGroup));
   const { selectResource, setView } = useStore.getState();
   const [leftWidth, setLeftWidth] = useState(300);
   const [expanded, setExpanded] = useState<Set<number>>(() => new Set());
@@ -20,7 +22,10 @@ export function WorkloadView({ sched }: { sched: Schedule }) {
   const tl = useTimeline(sched, project.startDate, zoom);
   const { x, width, header, nonWorking, dw } = tl;
   const periods = header.bottom;
-  const w = useMemo(() => computeWorkload(project, sched, tl.from, tl.to), [project, sched, tl.from, tl.to]);
+  const w = useMemo(() => {
+    const all = computeWorkload(project, sched, tl.from, tl.to);
+    return group === null ? all : { ...all, resources: all.resources.filter((rl) => inGroup(rl.resource, group)) };
+  }, [project, sched, tl.from, tl.to, group]);
   const taskName = (id: number) => project.tasks.find((t) => t.id === id)?.name ?? '';
 
   // Load of every resource for every period of the time scale.

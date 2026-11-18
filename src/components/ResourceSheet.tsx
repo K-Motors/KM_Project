@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
 import { dayToISO, isoToDay, parseDate, todayDay } from '../model/dates';
 import { addResource } from '../actions';
+import { formatGroups, parseGroups, projectGroups } from '../model/groups';
 import { findResourceByName, updateResource } from '../model/ops';
 import type { Schedule } from '../model/scheduler';
 import type { Absence, Resource } from '../model/types';
@@ -52,6 +53,7 @@ export function ResourceSheet({ sched }: { sched: Schedule }) {
           <div className="thead" style={{ height: HEADER_H }}>
             <div className="th num">#</div>
             <div className="th">Name</div>
+            <div className="th">Groups</div>
             <div className="th">Capacity</div>
             <div className="th">Days off</div>
             <div className="th">Tasks</div>
@@ -68,6 +70,16 @@ export function ResourceSheet({ sched }: { sched: Schedule }) {
               >
                 <div className="cell num">{i + 1}</div>
                 <Cell value={r.name} onFocus={focus} onCommit={(v) => rename(r, v)} />
+                <Cell
+                  value={formatGroups(r.groups)}
+                  placeholder="—"
+                  title="Groups (trades) of the resource, separated by ; (e.g. Mechanics;Electronics)"
+                  onFocus={focus}
+                  onCommit={(v) => {
+                    const groups = parseGroups(v, projectGroups(project));
+                    apply((p) => updateResource(p, r.id, { groups: groups.length ? groups : undefined }));
+                  }}
+                />
                 <Cell
                   value={`${r.capacity}%`}
                   title="100% = full time, 50% = half time"

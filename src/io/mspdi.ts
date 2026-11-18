@@ -1,6 +1,7 @@
 // Import of MS Project XML files (MSPDI), the format ProjectLibre saves as "MS Project XML".
 // Reference: https://learn.microsoft.com/office-project/xml-data-interchange/project-xml-data-interchange-schema-reference
 import { dayToISO, isoToDay } from '../model/dates';
+import { parseGroups, projectGroups } from '../model/groups';
 import { createEmptyProject } from '../model/project';
 import { clampPercent } from '../model/scheduler';
 import type { Absence, Assignment, Calendar, Link, LinkType, Project, Resource, Task } from '../model/types';
@@ -205,7 +206,8 @@ export function importMspdi(xml: string, fallbackName = 'Imported project'): Imp
     }
     const id = nextId++;
     resourceIds.set(text(r, 'UID'), id);
-    resources.push({ id, name, capacity: Math.round(num(r, 'MaxUnits', 1) * 100) || 100, absences });
+    const groups = parseGroups(text(r, 'Group'), projectGroups({ ...empty, resources }));
+    resources.push({ id, name, capacity: Math.round(num(r, 'MaxUnits', 1) * 100) || 100, absences, ...(groups.length ? { groups } : {}) });
   }
 
   // --- Assignments ---

@@ -208,6 +208,11 @@ export function HelpDialog() {
             <b> days off</b> (start, end, label).
           </p>
           <p>
+            The <b>Groups</b> column gives the trades of a resource, separated by <code>;</code>
+            (e.g. <code>Mechanics;Electronics</code>). A resource may belong to several groups. Groups are used to
+            filter the Gantt and Workload views, to see the workload of the resources of the same trade.
+          </p>
+          <p>
             Assign resources in the <b>Resources</b> column of the Gantt view: <code>Alice;Bob[50%]</code>. Without a
             percentage, the resource is assigned at 100%. Typing an unknown name offers to create the resource.
           </p>
@@ -232,6 +237,7 @@ export function HelpDialog() {
             <li>Days off are hatched (day zoom). Hover a cell to see the work, the available days and the percentage.</li>
             <li>Click ▸ to list the tasks behind the load of a resource.</li>
             <li>The histogram at the bottom shows the selected resource: work in blue, overload in red, capacity as a dashed line.</li>
+            <li>The <b>Group</b> list of the toolbar (when the resources have groups) shows only the resources of a group.</li>
           </ul>
           <p>
             In the Gantt view, the <b>Histogram</b> button shows the same histogram below the Gantt chart, on the same
@@ -262,6 +268,7 @@ export function HelpDialog() {
           <ul>
             <li><b>Name</b>: tasks whose name contains the text (case and accents ignored). Typing the name of a summary task shows its subtasks.</li>
             <li><b>Resource</b>: tasks assigned to a resource, or tasks without resources.</li>
+            <li><b>Group</b> (when the resources have groups): tasks assigned to at least one resource of the group.</li>
             <li><b>Status</b>: not started, in progress, completed, or late (not completed and the finish date is past).</li>
             <li><b>From / to</b>: tasks overlapping this period (either date may be left empty).</li>
           </ul>

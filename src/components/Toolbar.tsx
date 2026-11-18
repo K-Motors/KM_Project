@@ -3,6 +3,7 @@ import * as actions from '../actions';
 import { isDesktop } from '../io/file';
 import { useRecentFiles } from '../io/recent';
 import { activeFilter, NO_FILTER, type StatusFilter } from '../model/filter';
+import { existingGroup, projectGroups } from '../model/groups';
 import type { ISODate } from '../model/types';
 import { useStore, type View, type Zoom } from '../store';
 import { useTheme, type Theme } from '../theme';
@@ -164,7 +165,12 @@ export function Toolbar() {
       <div className="toolbar-row view-row">
         {view === 'gantt' && <GanttActions />}
         {view === 'resources' && <ResourceActions />}
-        {view === 'workload' && <ZoomSelect />}
+        {view === 'workload' && (
+          <>
+            <ZoomSelect />
+            <WorkloadGroupSelect />
+          </>
+        )}
       </div>
     </header>
   );
@@ -181,6 +187,28 @@ function ZoomSelect() {
           <option value="day">Days</option>
           <option value="week">Weeks</option>
           <option value="month">Months</option>
+        </select>
+      </label>
+    </div>
+  );
+}
+
+/** Resource group shown in the workload view (only when the resources have groups). */
+function WorkloadGroupSelect() {
+  const project = useStore((s) => s.project);
+  const group = useStore((s) => existingGroup(s.project, s.workloadGroup));
+  const setGroup = useStore((s) => s.setWorkloadGroup);
+  const groups = projectGroups(project);
+  if (!groups.length) return null;
+  return (
+    <div className={`group filter ${group !== null ? 'filter-active' : ''}`}>
+      <label title="Show only the resources of this group">
+        <span className="filter-label">Group</span>
+        <select value={group ?? ''} onChange={(e) => setGroup(e.target.value || null)}>
+          <option value="">All resources</option>
+          {groups.map((g) => (
+            <option key={g} value={g}>{g}</option>
+          ))}
         </select>
       </label>
     </div>
@@ -236,8 +264,10 @@ function GanttFilter() {
   const setFilter = useStore((s) => s.setGanttFilter);
   const applied = activeFilter(filter, project);
   const active = applied !== null;
-  // A deleted resource shows as "Any resource", as it is ignored.
+  // A deleted resource shows as "Any resource", as it is ignored (same for a group no longer used).
   const resource = applied?.resource ?? null;
+  const group = applied?.group ?? null;
+  const groups = projectGroups(project);
 
   return (
     <div className={`group filter ${active ? 'filter-active' : ''}`}>
@@ -264,6 +294,18 @@ function GanttFilter() {
           <option key={r.id} value={r.id}>{r.name}</option>
         ))}
       </select>
+      {groups.length > 0 && (
+        <select
+          value={group ?? ''}
+          title="Tasks assigned to at least one resource of this group"
+          onChange={(e) => setFilter({ group: e.target.value || null })}
+        >
+          <option value="">Any group</option>
+          {groups.map((g) => (
+            <option key={g} value={g}>{g}</option>
+          ))}
+        </select>
+      )}
       <select
         value={filter.status}
         title="Late: not completed and the finish date is past"

@@ -30,6 +30,8 @@ interface AppState {
   showHistogram: boolean;
   /** Filter of the Gantt view rows (not saved in the project, not undoable). */
   ganttFilter: TaskFilter;
+  /** Resource group shown in the workload view; null = all the resources. */
+  workloadGroup: string | null;
 
   select(id: number | null): void;
   selectResource(id: number | null): void;
@@ -41,6 +43,7 @@ interface AppState {
   discardRecovery(): void;
   toggleHistogram(): void;
   setGanttFilter(patch: Partial<TaskFilter>): void;
+  setWorkloadGroup(group: string | null): void;
   /** Applies a change to the project and records it in the undo history. */
   apply(fn: (p: Project) => Project): void;
   undo(): void;
@@ -65,6 +68,7 @@ export const useStore = create<AppState>()((set, get) => ({
   recovery: readBackup(),
   showHistogram: false,
   ganttFilter: NO_FILTER,
+  workloadGroup: null,
 
   select: (selectedId) => set({ selectedId }),
   selectResource: (selectedResourceId) => set({ selectedResourceId }),
@@ -74,6 +78,7 @@ export const useStore = create<AppState>()((set, get) => ({
   openTaskDialog: (taskDialogId) => set({ taskDialogId }),
   toggleHistogram: () => set({ showHistogram: !get().showHistogram }),
   setGanttFilter: (patch) => set({ ganttFilter: { ...get().ganttFilter, ...patch } }),
+  setWorkloadGroup: (workloadGroup) => set({ workloadGroup }),
 
   apply: (fn) => {
     const { project, past } = get();
@@ -95,7 +100,7 @@ export const useStore = create<AppState>()((set, get) => ({
   },
 
   load: (project, fileHandle, fileName) =>
-    set({ project, fileHandle, fileName, past: [], future: [], dirty: false, selectedId: null, selectedResourceId: null, taskDialogId: null, ganttFilter: NO_FILTER }),
+    set({ project, fileHandle, fileName, past: [], future: [], dirty: false, selectedId: null, selectedResourceId: null, taskDialogId: null, ganttFilter: NO_FILTER, workloadGroup: null }),
 
   markSaved: (fileHandle, fileName) => set({ fileHandle, fileName, dirty: false }),
 

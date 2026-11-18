@@ -1,5 +1,6 @@
 // Filter of the Gantt view: which task rows are shown.
 import { isoToDay } from './dates';
+import { existingGroup, inGroup } from './groups';
 import { displayEnd, displayStart, type Schedule } from './scheduler';
 import type { ISODate, Project } from './types';
 
@@ -10,22 +11,24 @@ export interface TaskFilter {
   text: string;
   /** Assigned resource; 'none' = tasks without resources; null = any. */
   resource: number | 'none' | null;
+  /** Tasks assigned to at least one resource of this group; null = any. */
+  group: string | null;
   status: StatusFilter;
   /** Tasks overlapping this period (bounds included, each one optional). */
   from: ISODate | null;
   to: ISODate | null;
 }
 
-export const NO_FILTER: TaskFilter = { text: '', resource: null, status: 'all', from: null, to: null };
+export const NO_FILTER: TaskFilter = { text: '', resource: null, group: null, status: 'all', from: null, to: null };
 
 /**
  * The filter actually applied to the project, or null when nothing is filtered.
- * A resource that no longer exists is ignored.
+ * A resource or a group that no longer exists is ignored.
  */
 export function activeFilter(f: TaskFilter, project: Project): TaskFilter | null {
   const resource = typeof f.resource === 'number' && !project.resources.some((r) => r.id === f.resource) ? null : f.resource;
-  const g = { ...f, text: f.text.trim(), resource };
-  return g.text || g.resource !== null || g.status !== 'all' || g.from || g.to ? g : null;
+  const g = { ...f, text: f.text.trim(), resource, group: existingGroup(project, f.group) };
+  return g.text || g.resource !== null || g.group !== null || g.status !== 'all' || g.from || g.to ? g : null;
 }
 
 const normalize = (s: string) => s.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase();
@@ -44,6 +47,7 @@ export function visibleRows(project: Project, sched: Schedule, filter: TaskFilte
   const from = f.from ? isoToDay(f.from) : -Infinity;
   const to = f.to ? isoToDay(f.to) : Infinity;
   const base = sched.baseCal;
+  const groupIds = f.group === null ? null : new Set(project.resources.filter((r) => inGroup(r, f.group!)).map((r) => r.id));
 
   const shown = new Array<boolean>(tasks.length).fill(false);
   // Summary tasks above the current row, with whether their name (or a parent's) matches.
@@ -66,6 +70,7 @@ export function visibleRows(project: Project, sched: Schedule, filter: TaskFilte
       nameMatch &&
       (f.resource === null ||
         (f.resource === 'none' ? resources.length === 0 : resources.some((a) => a.resourceId === f.resource))) &&
+      (groupIds === null || resources.some((a) => groupIds.has(a.resourceId))) &&
       (f.status === 'all' ||
         (f.status === 'notStarted' && ts.percent === 0) ||
         (f.status === 'inProgress' && ts.percent > 0 && ts.percent < 100) ||

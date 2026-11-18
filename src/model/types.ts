@@ -40,6 +40,8 @@ export interface Resource {
   /** Capacity in % (100 = full time). */
   capacity: number;
   absences: Absence[];
+  /** Groups (trades) the resource belongs to, e.g. "Mechanics" (omitted = none). */
+  groups?: string[];
 }
 
 export interface Assignment {

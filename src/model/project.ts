@@ -113,6 +113,7 @@ export function parseProject(text: string): Project {
         ...(a.label ? { label: String(a.label) } : {}),
       }),
     ),
+    ...(arr(r.groups).length ? { groups: arr(r.groups).map((g) => str(g, `group of resource ${i + 1}`)) } : {}),
   }));
   const assignments: Assignment[] = arr(raw.assignments).map((a: Raw) => ({
     taskId: num(a.taskId, 'affectation invalide'),

@@ -62,8 +62,8 @@ Ask the client.</Notes></Task>
   </Tasks>
   <Resources>
     <Resource><UID>0</UID><ID>0</ID></Resource>
-    <Resource><UID>1</UID><ID>1</ID><Name>Alice</Name><Type>1</Type><MaxUnits>1.00</MaxUnits><CalendarUID>1</CalendarUID></Resource>
-    <Resource><UID>2</UID><ID>2</ID><Name>Bob</Name><Type>1</Type><MaxUnits>0.50</MaxUnits><CalendarUID>2</CalendarUID></Resource>
+    <Resource><UID>1</UID><ID>1</ID><Name>Alice</Name><Group>Mechanics, electronics</Group><Type>1</Type><MaxUnits>1.00</MaxUnits><CalendarUID>1</CalendarUID></Resource>
+    <Resource><UID>2</UID><ID>2</ID><Name>Bob</Name><Group>Electronics</Group><Type>1</Type><MaxUnits>0.50</MaxUnits><CalendarUID>2</CalendarUID></Resource>
     <Resource><UID>3</UID><ID>3</ID><Name>Concrete</Name><Type>0</Type></Resource>
   </Resources>
   <Assignments>
@@ -110,6 +110,8 @@ describe('MS Project XML import', () => {
       ['Bob', 50, [{ start: '2026-01-07', end: '2026-01-08', label: 'Vacation' }]],
     ]);
     const [alice, bob] = p.resources;
+    expect(alice.groups).toEqual(['Mechanics', 'electronics']);
+    expect(bob.groups).toEqual(['electronics']); // spelling of the group already imported
     expect(p.assignments).toEqual([
       { taskId: p.tasks[1].id, resourceId: alice.id, units: 100 },
       { taskId: p.tasks[1].id, resourceId: bob.id, units: 50 },
