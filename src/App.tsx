@@ -11,6 +11,7 @@ import { formatDay, todayDay } from './model/dates';
 import { visibleRows } from './model/filter';
 import { scheduleProject } from './model/scheduler';
 import { useStore } from './store';
+import { windowTitle } from './version';
 
 function isEditing(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && /^(INPUT|SELECT|TEXTAREA)$/.test(target.tagName);
@@ -126,7 +127,7 @@ export function App() {
     if (selectedId !== null && !rows.some((r) => project.tasks[r].id === selectedId)) useStore.getState().select(null);
   }, [rows, selectedId, project.tasks]);
   useEffect(() => {
-    document.title = `${dirty ? '● ' : ''}${fileName ?? project.name} — KM Project`;
+    document.title = windowTitle(fileName ?? project.name, dirty);
   }, [dirty, fileName, project.name]);
 
   return (

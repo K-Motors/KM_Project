@@ -10,6 +10,7 @@ import { confirmDiscard, showOpened } from '../actions';
 import { FILE_EXTENSION, serializeProject } from '../model/project';
 import type { Project } from '../model/types';
 import { useStore } from '../store';
+import { windowTitle } from '../version';
 import { flushBackup } from './backup';
 import { readProject, suggestedFileName, type DesktopFile, type OpenResult } from './file';
 import { useRecentFiles } from './recent';
@@ -74,9 +75,9 @@ async function openFromSystem(path: string) {
   }
 }
 
-function windowTitle(): string {
+function currentTitle(): string {
   const { dirty, fileName, project } = useStore.getState();
-  return `${dirty ? '● ' : ''}${fileName ?? project.name} — KM Project`;
+  return windowTitle(fileName ?? project.name, dirty);
 }
 
 export async function setupDesktop() {
@@ -85,7 +86,7 @@ export async function setupDesktop() {
   // Window title: file name, with a dot when modified.
   let title = '';
   const updateTitle = () => {
-    const t = windowTitle();
+    const t = currentTitle();
     if (t !== title) void win.setTitle((title = t));
   };
   updateTitle();
