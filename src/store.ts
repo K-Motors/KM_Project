@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import { clearBackup, readBackup, type Backup } from './io/backup';
 import type { FileHandle } from './io/file';
+import { NO_FILTER, type TaskFilter } from './model/filter';
 import { createDemoProject } from './model/project';
 import type { Project } from './model/types';
 
@@ -27,6 +28,8 @@ interface AppState {
   recovery: Backup | null;
   /** Resource histogram below the Gantt chart. */
   showHistogram: boolean;
+  /** Filter of the Gantt view rows (not saved in the project, not undoable). */
+  ganttFilter: TaskFilter;
 
   select(id: number | null): void;
   selectResource(id: number | null): void;
@@ -37,6 +40,7 @@ interface AppState {
   restoreRecovery(): void;
   discardRecovery(): void;
   toggleHistogram(): void;
+  setGanttFilter(patch: Partial<TaskFilter>): void;
   /** Applies a change to the project and records it in the undo history. */
   apply(fn: (p: Project) => Project): void;
   undo(): void;
@@ -60,6 +64,7 @@ export const useStore = create<AppState>()((set, get) => ({
   taskDialogId: null,
   recovery: readBackup(),
   showHistogram: false,
+  ganttFilter: NO_FILTER,
 
   select: (selectedId) => set({ selectedId }),
   selectResource: (selectedResourceId) => set({ selectedResourceId }),
@@ -68,6 +73,7 @@ export const useStore = create<AppState>()((set, get) => ({
   setHelpOpen: (helpOpen) => set({ helpOpen }),
   openTaskDialog: (taskDialogId) => set({ taskDialogId }),
   toggleHistogram: () => set({ showHistogram: !get().showHistogram }),
+  setGanttFilter: (patch) => set({ ganttFilter: { ...get().ganttFilter, ...patch } }),
 
   apply: (fn) => {
     const { project, past } = get();
@@ -89,7 +95,7 @@ export const useStore = create<AppState>()((set, get) => ({
   },
 
   load: (project, fileHandle, fileName) =>
-    set({ project, fileHandle, fileName, past: [], future: [], dirty: false, selectedId: null, selectedResourceId: null, taskDialogId: null }),
+    set({ project, fileHandle, fileName, past: [], future: [], dirty: false, selectedId: null, selectedResourceId: null, taskDialogId: null, ganttFilter: NO_FILTER }),
 
   markSaved: (fileHandle, fileName) => set({ fileHandle, fileName, dirty: false }),
 

@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef, type RefObject } from 'react';
 import * as actions from './actions';
 import { GanttView } from './components/GanttView';
 import { HelpDialog } from './components/HelpDialog';
@@ -7,7 +7,8 @@ import { ResourceSheet } from './components/ResourceSheet';
 import { TaskDialog } from './components/TaskDialog';
 import { Toolbar } from './components/Toolbar';
 import { WorkloadView } from './components/WorkloadView';
-import { formatDay } from './model/dates';
+import { formatDay, todayDay } from './model/dates';
+import { visibleRows } from './model/filter';
 import { scheduleProject } from './model/scheduler';
 import { useStore } from './store';
 
@@ -15,7 +16,8 @@ function isEditing(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && /^(INPUT|SELECT|TEXTAREA)$/.test(target.tagName);
 }
 
-function useShortcuts() {
+/** `rows`: indexes of the task rows shown in the Gantt view (filter applied). */
+function useShortcuts(rows: RefObject<number[]>) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const s = useStore.getState();
@@ -59,9 +61,11 @@ function useShortcuts() {
       } else if (e.altKey && e.shiftKey && e.key === 'ArrowDown') {
         actions.moveSelected(1);
       } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        // Moves through the rows shown, skipping those hidden by the filter.
         const { tasks } = s.project;
-        const i = tasks.findIndex((t) => t.id === s.selectedId);
-        const next = tasks[e.key === 'ArrowUp' ? Math.max(0, i - 1) : Math.min(tasks.length - 1, i + 1)];
+        const shown = rows.current;
+        const i = shown.findIndex((r) => tasks[r]?.id === s.selectedId);
+        const next = tasks[shown[e.key === 'ArrowUp' ? Math.max(0, i - 1) : Math.min(shown.length - 1, i + 1)]];
         if (next) {
           e.preventDefault();
           s.select(next.id);
@@ -108,9 +112,19 @@ export function App() {
   const fileName = useStore((s) => s.fileName);
   const dirty = useStore((s) => s.dirty);
   const view = useStore((s) => s.view);
+  const ganttFilter = useStore((s) => s.ganttFilter);
+  const selectedId = useStore((s) => s.selectedId);
   const sched = useMemo(() => scheduleProject(project), [project]);
+  const rows = useMemo(() => visibleRows(project, sched, ganttFilter, todayDay()), [project, sched, ganttFilter]);
+  const rowsRef = useRef(rows);
+  rowsRef.current = rows;
+  const filtered = rows.length < project.tasks.length;
 
-  useShortcuts();
+  useShortcuts(rowsRef);
+  // A task hidden by the filter is deselected, so that Delete or Info… never act on an invisible task.
+  useEffect(() => {
+    if (selectedId !== null && !rows.some((r) => project.tasks[r].id === selectedId)) useStore.getState().select(null);
+  }, [rows, selectedId, project.tasks]);
   useEffect(() => {
     document.title = `${dirty ? '● ' : ''}${fileName ?? project.name} — KM Project`;
   }, [dirty, fileName, project.name]);
@@ -123,14 +137,14 @@ export function App() {
         <div className="banner">{sched.errors.map((e) => <div key={e}>⚠ {e}</div>)}</div>
       )}
       <main className="main">
-        {view === 'gantt' && <GanttView sched={sched} />}
+        {view === 'gantt' && <GanttView sched={sched} rows={rows} />}
         {view === 'resources' && <ResourceSheet sched={sched} />}
         {view === 'workload' && <WorkloadView sched={sched} />}
       </main>
       <footer className="statusbar">
         <span>{fileName ? `${fileName}${dirty ? ' (modified)' : ''}` : dirty ? 'Not saved' : 'New file'}</span>
         <span>
-          {project.tasks.length} task(s) · {project.resources.length} resource(s) · from {formatDay(sched.start)} to{' '}
+          {project.tasks.length} task(s){filtered && ` (${rows.length} shown)`} · {project.resources.length} resource(s) · from {formatDay(sched.start)} to{' '}
           {formatDay(sched.end - 1)} · {sched.baseCal.countWork(sched.start, sched.end)} working days ·{' '}
           {sched.percent}% complete
         </span>

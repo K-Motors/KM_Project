@@ -17,6 +17,7 @@ It runs entirely in the browser — no server, no account — and stores project
   - **percent complete** per task, rolled up to summary tasks and to the whole project (weighted by duration), shown as a darker band inside the Gantt bars;
   - circular dependencies are detected and refused.
 - **Gantt interactions**: drag a bar to move it, drag its right edge to change its duration, drag the round handle onto another task to link them, double-click a link to delete it. Day / week / month zoom, today marker, non-working days shaded.
+- **Filter** the Gantt rows by name, resource, status (not started, in progress, completed, late) and period; the summary tasks of the tasks found stay visible.
 - **Resource vacations** are already taken into account by the scheduler: a task stretches over the days off of the resources assigned to it, and those days are hatched on its bar.
 - **Open / Save / Save as** `.kmproj` files, undo / redo (100 steps), warning before losing unsaved changes.
 - **Emergency backup**: unsaved work is copied to the browser storage after each change; if the tab is closed or the browser crashes, a banner offers to restore it at the next start. The backup is removed once the project is saved.

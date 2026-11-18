@@ -1,5 +1,6 @@
 // User actions triggered by the toolbar, keyboard shortcuts and the Gantt chart.
 import { openProjectFile, saveProjectFile, type OpenResult } from './io/file';
+import { activeFilter } from './model/filter';
 import * as ops from './model/ops';
 import { createEmptyProject } from './model/project';
 import { scheduleProject } from './model/scheduler';
@@ -24,8 +25,18 @@ export function applyChecked(fn: (p: Project) => Project): boolean {
   return true;
 }
 
+/**
+ * True while the Gantt rows are filtered: the actions that depend on row positions
+ * (insert, indent, outdent, move) are then disabled, since neighbours may be hidden.
+ */
+export function isRowEditLocked(): boolean {
+  const { ganttFilter, project } = state();
+  return activeFilter(ganttFilter, project) !== null;
+}
+
 export function addTask(name?: string) {
   const s = state();
+  if (name === undefined && isRowEditLocked()) return;
   let id = 0;
   s.apply((p) => {
     // A task typed in the empty row is appended at the end of the list.
@@ -50,9 +61,13 @@ export const deleteSelected = () => {
   const next = project.tasks[ops.subtreeEnd(project.tasks, i)] ?? project.tasks[i - 1];
   state().select(next?.id ?? null);
 };
-export const indentSelected = () => withSelected(ops.indentTask);
-export const outdentSelected = () => withSelected(ops.outdentTask);
-export const moveSelected = (dir: -1 | 1) => withSelected((p, id) => ops.moveTask(p, id, dir));
+function withSelectedRow(fn: (p: Project, id: number) => Project) {
+  if (!isRowEditLocked()) withSelected(fn);
+}
+
+export const indentSelected = () => withSelectedRow(ops.indentTask);
+export const outdentSelected = () => withSelectedRow(ops.outdentTask);
+export const moveSelected = (dir: -1 | 1) => withSelectedRow((p, id) => ops.moveTask(p, id, dir));
 
 /** Opens the task information dialog for the selected task. */
 export function openSelectedTask() {

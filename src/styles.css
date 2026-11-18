@@ -132,6 +132,9 @@ body { background: var(--bg); }
   color: var(--fg);
 }
 .toolbar .project-meta input:not([type]) { width: 200px; }
+.toolbar .filter input[type='search'] { width: 150px; }
+.toolbar .filter-label { color: var(--muted); margin-right: 2px; }
+.toolbar .filter-active .filter-label { color: var(--accent); font-weight: 600; }
 button {
   font: inherit;
   padding: 4px 10px;
@@ -210,6 +213,7 @@ button:disabled { opacity: 0.45; cursor: default; }
 .cell.grip { cursor: grab; user-select: none; }
 .row-dragging, .row-dragging * { cursor: grabbing !important; }
 .tr.dragged { opacity: 0.4; }
+.tr.filter-info { display: flex; align-items: center; padding: 0 10px; color: var(--muted); font-style: italic; }
 .drop-line {
   position: absolute;
   right: 0;

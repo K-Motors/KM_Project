@@ -2,6 +2,8 @@ import { useEffect, useRef, useState } from 'react';
 import * as actions from '../actions';
 import { isDesktop } from '../io/file';
 import { useRecentFiles } from '../io/recent';
+import { activeFilter, NO_FILTER, type StatusFilter } from '../model/filter';
+import type { ISODate } from '../model/types';
 import { useStore, type View, type Zoom } from '../store';
 import { useTheme, type Theme } from '../theme';
 
@@ -187,18 +189,21 @@ function ZoomSelect() {
 
 function GanttActions() {
   const hasSelection = useStore((s) => s.selectedId !== null);
+  const filtered = useStore((s) => activeFilter(s.ganttFilter, s.project) !== null);
   const showHistogram = useStore((s) => s.showHistogram);
   const toggleHistogram = useStore((s) => s.toggleHistogram);
+  // Insert, indent, outdent and move depend on the neighbouring rows, which the filter may hide.
+  const rowTitle = (title: string) => (filtered ? `${title} — clear the filter first` : title);
   return (
     <>
       <div className="group">
-        <button onClick={() => actions.addTask()} title="Insert a task (Insert)">+ Task</button>
+        <button onClick={() => actions.addTask()} disabled={filtered} title={rowTitle('Insert a task (Insert)')}>+ Task</button>
         <button onClick={actions.deleteSelected} disabled={!hasSelection} title="Delete the task (Delete)">Delete</button>
         <button onClick={actions.openSelectedTask} disabled={!hasSelection} title="Edit the task and its notes (Shift+Enter, or double-click the task)">Info…</button>
-        <button onClick={actions.outdentSelected} disabled={!hasSelection} title="Outdent (Alt+Shift+←)">⇤</button>
-        <button onClick={actions.indentSelected} disabled={!hasSelection} title="Indent (Alt+Shift+→)">⇥</button>
-        <button onClick={() => actions.moveSelected(-1)} disabled={!hasSelection} title="Move up (Alt+Shift+↑)">↑</button>
-        <button onClick={() => actions.moveSelected(1)} disabled={!hasSelection} title="Move down (Alt+Shift+↓)">↓</button>
+        <button onClick={actions.outdentSelected} disabled={!hasSelection || filtered} title={rowTitle('Outdent (Alt+Shift+←)')}>⇤</button>
+        <button onClick={actions.indentSelected} disabled={!hasSelection || filtered} title={rowTitle('Indent (Alt+Shift+→)')}>⇥</button>
+        <button onClick={() => actions.moveSelected(-1)} disabled={!hasSelection || filtered} title={rowTitle('Move up (Alt+Shift+↑)')}>↑</button>
+        <button onClick={() => actions.moveSelected(1)} disabled={!hasSelection || filtered} title={rowTitle('Move down (Alt+Shift+↓)')}>↓</button>
       </div>
       <ZoomSelect />
       <div className="group">
@@ -211,8 +216,100 @@ function GanttActions() {
           Histogram
         </button>
       </div>
+      <GanttFilter />
     </>
   );
+}
+
+const STATUSES: [StatusFilter, string][] = [
+  ['all', 'Any status'],
+  ['notStarted', 'Not started'],
+  ['inProgress', 'In progress'],
+  ['done', 'Completed'],
+  ['late', 'Late'],
+];
+
+/** Filter of the Gantt rows: the criteria are combined. */
+function GanttFilter() {
+  const project = useStore((s) => s.project);
+  const filter = useStore((s) => s.ganttFilter);
+  const setFilter = useStore((s) => s.setGanttFilter);
+  const applied = activeFilter(filter, project);
+  const active = applied !== null;
+  // A deleted resource shows as "Any resource", as it is ignored.
+  const resource = applied?.resource ?? null;
+
+  return (
+    <div className={`group filter ${active ? 'filter-active' : ''}`}>
+      <span className="filter-label">Filter</span>
+      <input
+        type="search"
+        placeholder="Name…"
+        title="Tasks whose name, or the name of one of their summary tasks, contains this text"
+        value={filter.text}
+        onChange={(e) => setFilter({ text: e.target.value })}
+        onKeyDown={(e) => e.key === 'Escape' && setFilter({ text: '' })}
+      />
+      <select
+        value={resource === null ? '' : String(resource)}
+        title="Tasks assigned to this resource"
+        onChange={(e) => {
+          const v = e.target.value;
+          setFilter({ resource: v === '' ? null : v === 'none' ? 'none' : Number(v) });
+        }}
+      >
+        <option value="">Any resource</option>
+        <option value="none">No resource</option>
+        {project.resources.map((r) => (
+          <option key={r.id} value={r.id}>{r.name}</option>
+        ))}
+      </select>
+      <select
+        value={filter.status}
+        title="Late: not completed and the finish date is past"
+        onChange={(e) => setFilter({ status: e.target.value as StatusFilter })}
+      >
+        {STATUSES.map(([v, label]) => (
+          <option key={v} value={v}>{label}</option>
+        ))}
+      </select>
+      <label title="Tasks overlapping this period">
+        From
+        <DateFilterInput value={filter.from} onChange={(from) => setFilter({ from })} />
+      </label>
+      <label title="Tasks overlapping this period">
+        to
+        <DateFilterInput value={filter.to} onChange={(to) => setFilter({ to })} />
+      </label>
+      <button onClick={() => setFilter(NO_FILTER)} disabled={!active} title="Show all the tasks">
+        Clear
+      </button>
+    </div>
+  );
+}
+
+/**
+ * Optional date of the filter. Like the date cells, it reacts to the native "change" event
+ * only: React's onChange also fires while browsing months in the WebKit picker.
+ */
+function DateFilterInput({ value, onChange }: { value: ISODate | null; onChange: (v: ISODate | null) => void }) {
+  const ref = useRef<HTMLInputElement>(null);
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+
+  useEffect(() => {
+    if (ref.current && ref.current.value !== (value ?? '')) ref.current.value = value ?? '';
+  }, [value]);
+
+  useEffect(() => {
+    const input = ref.current;
+    if (!input) return;
+    const handler = () => onChangeRef.current(input.value || null);
+    input.addEventListener('change', handler);
+    return () => input.removeEventListener('change', handler);
+  }, []);
+
+  return <input ref={ref} type="date" defaultValue={value ?? ''} />;
 }
 
 function ResourceActions() {

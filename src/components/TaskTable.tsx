@@ -1,6 +1,7 @@
 import { useRef, useState, type PointerEvent as RPointerEvent } from 'react';
 import { addTask, applyChecked } from '../actions';
 import { dayToISO, formatDay, parseDate } from '../model/dates';
+import { activeFilter } from '../model/filter';
 import { formatAssignments, formatDuration, formatPercent, formatPredecessors, parseAssignments, parseDuration, parsePercent, parsePredecessors } from '../model/format';
 import { findResourceByName, moveTaskTo, planMove, setPredecessors, setTaskResources, subtreeEnd, updateTask } from '../model/ops';
 import { displayEnd, displayStart, type Schedule } from '../model/scheduler';
@@ -9,9 +10,12 @@ import { Cell, DateCell } from './Cell';
 import { useDoubleClick } from './doubleClick';
 import { HEADER_H, ROW_H } from './timeline';
 
-export function TaskTable({ sched }: { sched: Schedule }) {
+/** `rows`: indexes of the tasks to show (filter applied). */
+export function TaskTable({ sched, rows }: { sched: Schedule; rows: number[] }) {
   const project = useStore((s) => s.project);
   const selectedId = useStore((s) => s.selectedId);
+  // While filtered, rows cannot be dragged nor added: their neighbours may be hidden.
+  const filtered = useStore((s) => activeFilter(s.ganttFilter, s.project) !== null);
   const { apply, select, openTaskDialog } = useStore.getState();
   const { tasks } = project;
   const base = sched.baseCal;
@@ -27,6 +31,7 @@ export function TaskTable({ sched }: { sched: Schedule }) {
     (document.activeElement as HTMLElement | null)?.blur(); // commits the cell being edited
     select(id);
     if (isDoubleClick(id)) return openTaskDialog(id);
+    if (filtered) return;
     const y0 = e.clientY;
     let active = false;
     const gapAt = (clientY: number) => {
@@ -73,7 +78,8 @@ export function TaskTable({ sched }: { sched: Schedule }) {
         <div className="th">Resources</div>
       </div>
 
-      {tasks.map((t, i) => {
+      {rows.map((i) => {
+        const t = tasks[i];
         const ts = sched.tasks.get(t.id)!;
         const start = displayStart(ts, base);
         const end = displayEnd(ts, base);
@@ -88,7 +94,7 @@ export function TaskTable({ sched }: { sched: Schedule }) {
           >
             <div
               className="cell num grip"
-              title={`${t.notes ? `${preview(t.notes)}\n\n` : ''}Drag to move the task, double-click to edit it`}
+              title={`${t.notes ? `${preview(t.notes)}\n\n` : ''}${filtered ? 'Clear the filter to move the task' : 'Drag to move the task'}, double-click to edit it`}
               onPointerDown={(e) => startRowDrag(e, t.id)}
             >
               {i + 1}
@@ -193,10 +199,16 @@ export function TaskTable({ sched }: { sched: Schedule }) {
         <div className="drop-line" style={{ top: HEADER_H + rowDrag.gap * ROW_H - 1, left: 40 + plan.level * 16 }} />
       )}
 
-      <div className="tr new-row" style={{ height: ROW_H }}>
-        <div className="cell num">{tasks.length + 1}</div>
-        <Cell value="" placeholder="New task…" onCommit={(v) => void (v.trim() && addTask(v.trim()))} />
-      </div>
+      {filtered ? (
+        <div className="tr filter-info" style={{ height: ROW_H }}>
+          {rows.length ? `${rows.length} of ${tasks.length} task(s) shown` : 'No task matches the filter'}
+        </div>
+      ) : (
+        <div className="tr new-row" style={{ height: ROW_H }}>
+          <div className="cell num">{tasks.length + 1}</div>
+          <Cell value="" placeholder="New task…" onCommit={(v) => void (v.trim() && addTask(v.trim()))} />
+        </div>
+      )}
     </div>
   );
 }

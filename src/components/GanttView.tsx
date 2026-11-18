@@ -11,8 +11,11 @@ import { useTimeline } from './timeline';
 // Kept across view switches (the view is unmounted when another one is shown).
 let savedLeftWidth = 800;
 
-/** Task table and Gantt chart, with an optional resource histogram below to compare with the tasks. */
-export function GanttView({ sched }: { sched: Schedule }) {
+/**
+ * Task table and Gantt chart, with an optional resource histogram below to compare with the tasks.
+ * `rows`: indexes of the tasks to show (filter applied).
+ */
+export function GanttView({ sched, rows }: { sched: Schedule; rows: number[] }) {
   const showHistogram = useStore((s) => s.showHistogram);
   const [leftWidth, setLeftWidth] = useState(savedLeftWidth);
   const histRef = useRef<HTMLDivElement>(null);
@@ -23,8 +26,8 @@ export function GanttView({ sched }: { sched: Schedule }) {
       <SplitPanes
         leftWidth={leftWidth}
         onLeftWidth={(width) => setLeftWidth((savedLeftWidth = width))}
-        left={<TaskTable sched={sched} />}
-        right={<GanttChart sched={sched} />}
+        left={<TaskTable sched={sched} rows={rows} />}
+        right={<GanttChart sched={sched} rows={rows} />}
         onRightScroll={(sl) => {
           scrollLeft.current = sl;
           if (histRef.current) histRef.current.scrollLeft = sl;

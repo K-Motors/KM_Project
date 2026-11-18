@@ -255,6 +255,24 @@ export function HelpDialog() {
         </section>
 
         <section>
+          <h2>Filtering tasks</h2>
+          <p>
+            The <b>Filter</b> fields of the Gantt toolbar show only some tasks; the criteria are combined:
+          </p>
+          <ul>
+            <li><b>Name</b>: tasks whose name contains the text (case and accents ignored). Typing the name of a summary task shows its subtasks.</li>
+            <li><b>Resource</b>: tasks assigned to a resource, or tasks without resources.</li>
+            <li><b>Status</b>: not started, in progress, completed, or late (not completed and the finish date is past).</li>
+            <li><b>From / to</b>: tasks overlapping this period (either date may be left empty).</li>
+          </ul>
+          <p>
+            The summary tasks of the tasks found are kept, so the outline stays readable. Row numbers do not change,
+            and links to hidden tasks are not drawn. While a filter is set, tasks can be edited but not inserted,
+            moved or indented; <b>Clear</b> shows all the tasks again. The histogram is not filtered.
+          </p>
+        </section>
+
+        <section>
           <h2>Reordering tasks</h2>
           <p>
             Grab a task by its row number (<code>#</code> column) and drop it elsewhere; it moves with its subtasks.

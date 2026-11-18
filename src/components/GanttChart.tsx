@@ -25,7 +25,8 @@ function linkPath(sx: number, sy: number, out: 1 | -1, tx: number, ty: number, i
 
 type Drag = { kind: 'move' | 'resize' | 'link'; id: number; x0: number; x: number; y: number };
 
-export function GanttChart({ sched }: { sched: Schedule }) {
+/** `rows`: indexes of the tasks to show (filter applied); they are drawn one per line, in this order. */
+export function GanttChart({ sched, rows }: { sched: Schedule; rows: number[] }) {
   const project = useStore((s) => s.project);
   const zoom = useStore((s) => s.zoom);
   const selectedId = useStore((s) => s.selectedId);
@@ -39,9 +40,11 @@ export function GanttChart({ sched }: { sched: Schedule }) {
   const tl = useTimeline(sched, project.startDate, zoom);
   const { from, to, dw, x, width, header, nonWorking } = tl;
   const today = todayDay();
-  const height = (tasks.length + 1) * ROW_H;
-  const rowY = (i: number) => i * ROW_H;
-  const midY = (i: number) => rowY(i) + ROW_H / 2;
+  const height = (rows.length + 1) * ROW_H;
+  // Line of each shown task in the chart (hidden tasks have none).
+  const lineOf = new Map(rows.map((r, line) => [tasks[r].id, line]));
+  const rowY = (line: number) => line * ROW_H;
+  const midY = (line: number) => rowY(line) + ROW_H / 2;
 
   const resourceNames = (taskId: number) =>
     project.assignments
@@ -84,7 +87,7 @@ export function GanttChart({ sched }: { sched: Schedule }) {
       const duration = Math.max(1, ts.cal.countWork(ts.start, ts.end + delta));
       apply((p) => updateTask(p, drag.id, { duration }));
     } else if (drag.kind === 'link') {
-      const target = tasks[Math.floor(drag.y / ROW_H)];
+      const target = tasks[rows[Math.floor(drag.y / ROW_H)]];
       if (target && target.id !== drag.id) applyChecked((p) => addLink(p, drag.id, target.id));
     }
   };
@@ -103,10 +106,10 @@ export function GanttChart({ sched }: { sched: Schedule }) {
     return frac > 0 ? x(ts.cal.nextWorking(b)) + frac * dw : x(b);
   }
 
-  function renderTask(ts: TaskSchedule, i: number): ReactNode {
-    const t = tasks[i];
-    const y = rowY(i);
-    const cy = midY(i);
+  function renderTask(ts: TaskSchedule, line: number): ReactNode {
+    const t = tasks[ts.row];
+    const y = rowY(line);
+    const cy = midY(line);
     const dragging = drag?.id === t.id;
     const off = dragging && drag.kind === 'move' ? dragDelta : 0;
     const x1 = x(ts.start) + off;
@@ -200,18 +203,20 @@ export function GanttChart({ sched }: { sched: Schedule }) {
   }
 
   const links: ReactNode[] = [];
-  tasks.forEach((t, i) => {
+  rows.forEach((i, line) => {
+    const t = tasks[i];
     const succ = sched.tasks.get(t.id)!;
     for (const l of t.predecessors) {
       const pred = sched.tasks.get(l.taskId);
-      if (!pred) continue;
+      const predLine = lineOf.get(l.taskId);
+      if (!pred || predLine === undefined) continue; // links to hidden tasks are not drawn
       const type: LinkType = l.type;
       const fromEnd = type === 'FS' || type === 'FF';
       const toStart = type === 'FS' || type === 'SS';
-      const mid = pred.row < i ? rowY(i) : rowY(i) + ROW_H;
+      const mid = predLine < line ? rowY(line) : rowY(line) + ROW_H;
       const d = linkPath(
-        anchor(pred, fromEnd ? 'end' : 'start'), midY(pred.row), fromEnd ? 1 : -1,
-        anchor(succ, toStart ? 'start' : 'end'), midY(i), toStart ? 1 : -1,
+        anchor(pred, fromEnd ? 'end' : 'start'), midY(predLine), fromEnd ? 1 : -1,
+        anchor(succ, toStart ? 'start' : 'end'), midY(line), toStart ? 1 : -1,
         mid,
       );
       links.push(
@@ -247,15 +252,15 @@ export function GanttChart({ sched }: { sched: Schedule }) {
         </defs>
 
         {/* Rows */}
-        {tasks.map((t, i) => (
+        {rows.map((i, line) => (
           <rect
-            key={t.id}
-            className={`row-bg ${i % 2 ? 'alt' : ''} ${t.id === selectedId ? 'selected' : ''}`}
+            key={tasks[i].id}
+            className={`row-bg ${line % 2 ? 'alt' : ''} ${tasks[i].id === selectedId ? 'selected' : ''}`}
             x={0}
-            y={rowY(i)}
+            y={rowY(line)}
             width={width}
             height={ROW_H}
-            onPointerDown={() => select(t.id)}
+            onPointerDown={() => select(tasks[i].id)}
           />
         ))}
         {nonWorking.map((d) => (
@@ -269,11 +274,11 @@ export function GanttChart({ sched }: { sched: Schedule }) {
         )}
 
         {links}
-        {tasks.map((t, i) => renderTask(sched.tasks.get(t.id)!, i))}
+        {rows.map((i, line) => renderTask(sched.tasks.get(tasks[i].id)!, line))}
 
         {drag?.kind === 'link' && (() => {
           const ts = sched.tasks.get(drag.id)!;
-          return <line className="link-ghost" x1={anchor(ts, 'end')} y1={midY(ts.row)} x2={drag.x} y2={drag.y} />;
+          return <line className="link-ghost" x1={anchor(ts, 'end')} y1={midY(lineOf.get(drag.id) ?? 0)} x2={drag.x} y2={drag.y} />;
         })()}
 
       </svg>
