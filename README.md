@@ -3,6 +3,8 @@
 A lightweight, browser-based project management tool inspired by [ProjectLibre](https://www.projectlibre.com/).
 It runs entirely in the browser — no server, no account — and stores projects as plain JSON files on your disk.
 
+**Try it online: <https://k-motors.github.io/KM_Project/>** (the latest release).
+
 ## Features
 
 ### Gantt editor
@@ -89,7 +91,9 @@ Pushing a version tag (`v*`) runs the `Release` GitHub workflow. It builds the d
 
 The release notes are generated from the [Conventional Commits](https://www.conventionalcommits.org) since the previous tag, grouped by type (features, fixes, documentation…), with [git-cliff](https://git-cliff.org) and `cliff.toml`. Commits that do not follow the convention are left out.
 
-To install the web version, unzip `km-project-web-v….zip` on any static web server (any folder). It must be served over HTTP(S): opening `index.html` directly from the disk does not work.
+The same tag also runs the `Pages` workflow, which builds the web version and publishes it to <https://k-motors.github.io/KM_Project/> (pushes to `main` do not update the site). It can also be run by hand from the *Actions* tab.
+
+To install the web version yourself, unzip `km-project-web-v….zip` on any static web server (any folder). It must be served over HTTP(S): opening `index.html` directly from the disk does not work.
 
 The installers are not code-signed: Windows SmartScreen and macOS Gatekeeper show a warning on first launch (on macOS: right-click › *Open*).
 
@@ -195,7 +199,7 @@ Switch views with the buttons on the left of the toolbar:
 
 ```
 src-tauri/              Desktop app (Tauri): configuration, permissions, icons, minimal Rust entry point
-.github/workflows/      Release builds on version tags: desktop installers and web version
+.github/workflows/      On version tags: release builds (desktop installers and web version), GitHub Pages deployment
 public/favicon.svg      App icon (source of the desktop icons: `npx tauri icon public/favicon.svg`)
 src/
 ├── model/              Pure logic, no UI — unit tested
