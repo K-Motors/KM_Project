@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import type { Schedule } from '../model/scheduler';
 import { applyTaskDraft, taskDraft, unknownResources, type TaskDraft } from '../model/taskEdit';
 import { useStore } from '../store';
+import { useResourceSuggestions } from './Suggest';
 
 /** Task information dialog: edits all the fields of a task, and its notes. */
 export function TaskDialog({ sched }: { sched: Schedule }) {
@@ -94,10 +95,11 @@ function TaskForm({ id, sched, onClose }: { id: number; sched: Schedule; onClose
         </label>
         <label>
           Resources
-          <input
-            {...field('resources')}
+          <ResourcesInput
+            value={draft.resources}
+            onChange={(resources) => setDraft({ ...draft, resources })}
+            names={project.resources.map((r) => r.name)}
             disabled={locked}
-            title={locked ? 'Summary tasks cannot have resources' : 'E.g. Alice;Bob[50%]'}
           />
         </label>
         <label className="wide">
@@ -117,5 +119,29 @@ function TaskForm({ id, sched, onClose }: { id: number; sched: Schedule; onClose
         <button type="submit" className="primary" title="Ctrl+Enter in the notes">OK</button>
       </footer>
     </form>
+  );
+}
+
+/** Resources field, with the names of the project's resources suggested while typing. */
+function ResourcesInput({ value, onChange, names, disabled }: { value: string; onChange: (v: string) => void; names: string[]; disabled: boolean }) {
+  const suggest = useResourceSuggestions(names, value, onChange);
+  return (
+    <>
+      <input
+        ref={suggest.ref}
+        value={value}
+        disabled={disabled}
+        title={disabled ? 'Summary tasks cannot have resources' : 'E.g. Alice;Bob[50%]'}
+        onFocus={suggest.onFocus}
+        onClick={suggest.onClick}
+        onChange={(e) => {
+          onChange(e.target.value);
+          suggest.onInput();
+        }}
+        onKeyDown={suggest.onKeyDown}
+        onBlur={suggest.onBlur}
+      />
+      {suggest.list}
+    </>
   );
 }

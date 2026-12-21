@@ -300,6 +300,23 @@ input.cell:focus { outline: 2px solid var(--accent); outline-offset: -2px; backg
 }
 button.outline-toggle:hover:not(:disabled) { color: var(--accent); }
 
+/* Resource names suggested under a field (placed by script, above everything). */
+.suggest-list {
+  position: fixed;
+  z-index: 30;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--fg);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
+  font-size: 13px;
+  font-weight: normal;
+}
+.suggest-list [role='option'] { height: 26px; line-height: 26px; padding: 0 8px; border-radius: 4px; cursor: pointer; white-space: nowrap; }
+.suggest-list [role='option'].active { background: var(--selected); }
+
 /* --- Gantt --- */
 .gantt-wrap { position: relative; }
 .gantt-header { position: sticky; top: 0; z-index: 2; display: block; }

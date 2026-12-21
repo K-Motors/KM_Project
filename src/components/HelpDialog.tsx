@@ -220,7 +220,9 @@ export function HelpDialog() {
           </p>
           <p>
             Assign resources in the <b>Resources</b> column of the Gantt view: <code>Alice;Bob[50%]</code>. Without a
-            percentage, the resource is assigned at 100%. Typing an unknown name offers to create the resource.
+            percentage, the resource is assigned at 100%. The existing resources are suggested while typing
+            (↑ / ↓ to pick one, Enter or Tab to accept it, Esc to close the list). Typing an unknown name offers to
+            create the resource.
           </p>
           <ul>
             <li>The duration of a task does not change when resources are added or removed.</li>

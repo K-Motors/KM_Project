@@ -27,6 +27,7 @@ export function TaskTable({ sched, rows }: { sched: Schedule; rows: number[] }) 
   // Rows hidden in collapsed summary tasks: a gap between two rows shown lies after them.
   const hidden = hiddenByCollapse(tasks);
   const taskGap = (gap: number) => (gap < rows.length ? rows[gap] : tasks.length);
+  const resourceNames = project.resources.map((r) => r.name);
 
   // --- Row drag and drop (grab a row by its number) ---
 
@@ -196,6 +197,7 @@ export function TaskTable({ sched, rows }: { sched: Schedule; rows: number[] }) 
               <Cell
                 value={formatAssignments(t.id, project.assignments, project.resources)}
                 title="E.g. Alice;Bob[50%]"
+                resourceNames={resourceNames}
                 onFocus={focus}
                 onCommit={(v) => {
                   const entries = parseAssignments(v);

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { dayToISO, formatDay, isoToDay } from '../model/dates';
+import { useResourceSuggestions } from './Suggest';
 
 export interface CellProps {
   value: string;
@@ -10,38 +11,54 @@ export interface CellProps {
   placeholder?: string;
   title?: string;
   onFocus?: () => void;
+  /** Resource names suggested while typing a list of resources ("Alice;Bob[50%]"). */
+  resourceNames?: string[];
 }
 
-export function Cell({ value, onCommit, className = '', style, placeholder, title, onFocus }: CellProps) {
+export function Cell({ value, onCommit, className = '', style, placeholder, title, onFocus, resourceNames }: CellProps) {
   const [draft, setDraft] = useState(value);
   const cancelled = useRef(false);
+  const suggest = useResourceSuggestions(resourceNames, draft, setDraft);
   useEffect(() => setDraft(value), [value]);
 
   if (!onCommit) {
     return <div className={`cell ro ${className}`} style={style} title={title}>{value}</div>;
   }
   return (
-    <input
-      className={`cell ${className}`}
-      style={style}
-      value={draft}
-      placeholder={placeholder}
-      title={title}
-      onFocus={onFocus}
-      onChange={(e) => setDraft(e.target.value)}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') e.currentTarget.blur();
-        if (e.key === 'Escape') {
-          cancelled.current = true;
-          e.currentTarget.blur();
-        }
-      }}
-      onBlur={() => {
-        if (!cancelled.current && draft !== value) onCommit(draft);
-        cancelled.current = false;
-        setDraft(value);
-      }}
-    />
+    <>
+      <input
+        ref={suggest.ref}
+        className={`cell ${className}`}
+        style={style}
+        value={draft}
+        placeholder={placeholder}
+        title={title}
+        onFocus={() => {
+          onFocus?.();
+          suggest.onFocus();
+        }}
+        onClick={suggest.onClick}
+        onChange={(e) => {
+          setDraft(e.target.value);
+          suggest.onInput();
+        }}
+        onKeyDown={(e) => {
+          if (suggest.onKeyDown(e)) return;
+          if (e.key === 'Enter') e.currentTarget.blur();
+          if (e.key === 'Escape') {
+            cancelled.current = true;
+            e.currentTarget.blur();
+          }
+        }}
+        onBlur={() => {
+          suggest.onBlur();
+          if (!cancelled.current && draft !== value) onCommit(draft);
+          cancelled.current = false;
+          setDraft(value);
+        }}
+      />
+      {suggest.list}
+    </>
   );
 }
 

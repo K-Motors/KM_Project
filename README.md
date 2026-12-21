@@ -109,7 +109,7 @@ The installers are not code-signed: Windows SmartScreen and macOS Gatekeeper sho
 | Finish | A date (typed or picked); the duration is recomputed accordingly. |
 | % Done | `0` to `100` (`50` or `50%`). Computed for summary tasks. |
 | Predecessors | Row numbers separated by `;`, see below. |
-| Resources | Resource names separated by `;`, with an optional allocation: `Alice;Bob[50%]` (default 100%). |
+| Resources | Resource names separated by `;`, with an optional allocation: `Alice;Bob[50%]` (default 100%). The existing resources are suggested while typing (↑ / ↓, then Enter or Tab). |
 
 Summary task durations and dates are computed and read-only, and summary tasks cannot have resources.
 
@@ -215,6 +215,7 @@ src/
 │   ├── ops.ts          Immutable task and resource operations (insert, delete, indent, move, link, assign…)
 │   ├── outline.ts      Collapsed summary tasks: rows hidden, collapse / expand / show level
 │   ├── format.ts       Text ⇄ value conversion for table cells
+│   ├── suggest.ts      Resource names suggested while typing the resources of a task
 │   ├── project.ts      Empty/demo projects, file serialisation and validation
 │   └── workload.ts     Daily resource load and capacity, per-period totals and overloads
 ├── io/
