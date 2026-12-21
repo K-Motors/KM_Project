@@ -2,6 +2,7 @@
 import { openProjectFile, saveProjectFile, type OpenResult } from './io/file';
 import { activeFilter } from './model/filter';
 import * as ops from './model/ops';
+import * as outline from './model/outline';
 import { createEmptyProject } from './model/project';
 import { scheduleProject } from './model/scheduler';
 import type { Project } from './model/types';
@@ -42,7 +43,7 @@ export function addTask(name?: string) {
     // A task typed in the empty row is appended at the end of the list.
     const r = name !== undefined ? ops.insertTask(p, null, { name }) : ops.insertTask(p, s.selectedId);
     id = r.id;
-    return r.project;
+    return outline.reveal(r.project, id); // it may land in a collapsed summary task
   });
   s.select(id);
 }
@@ -65,9 +66,40 @@ function withSelectedRow(fn: (p: Project, id: number) => Project) {
   if (!isRowEditLocked()) withSelected(fn);
 }
 
-export const indentSelected = () => withSelectedRow(ops.indentTask);
+// The task may become a subtask of a collapsed summary task: it is expanded.
+export const indentSelected = () => withSelectedRow((p, id) => outline.reveal(ops.indentTask(p, id), id));
 export const outdentSelected = () => withSelectedRow(ops.outdentTask);
 export const moveSelected = (dir: -1 | 1) => withSelectedRow((p, id) => ops.moveTask(p, id, dir));
+
+// --- Outline (collapsed summary tasks) ---
+
+export function toggleCollapsed(id: number) {
+  const { project, apply } = state();
+  const i = project.tasks.findIndex((t) => t.id === id);
+  if (i >= 0) apply((p) => outline.setCollapsed(p, id, !outline.isCollapsed(p.tasks, i)));
+}
+
+/** Collapses the selected summary task, or else the summary task of the selected task (then selected). */
+export function collapseSelected() {
+  const { project, selectedId, apply, select } = state();
+  const { tasks } = project;
+  const i = tasks.findIndex((t) => t.id === selectedId);
+  if (i < 0) return;
+  const target = ops.isSummary(tasks, i) && !outline.isCollapsed(tasks, i) ? i : outline.parentIndex(tasks, i);
+  if (target < 0) return;
+  apply((p) => outline.setCollapsed(p, tasks[target].id, true));
+  select(tasks[target].id);
+}
+
+export function expandSelected() {
+  const { selectedId, apply } = state();
+  if (selectedId !== null) apply((p) => outline.setCollapsed(p, selectedId, false));
+}
+
+export const collapseAll = () => state().apply((p) => outline.showToLevel(p, 1));
+export const expandAll = () => state().apply(outline.expandAll);
+/** Shows the outline down to `level` (1 = only the top-level tasks). */
+export const showOutlineLevel = (level: number) => state().apply((p) => outline.showToLevel(p, level));
 
 /** Opens the task information dialog for the selected task. */
 export function openSelectedTask() {

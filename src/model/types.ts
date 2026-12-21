@@ -26,6 +26,8 @@ export interface Task {
   predecessors: Link[];
   /** Free multi-line notes (omitted = none). */
   notes?: string;
+  /** Summary task whose subtasks are hidden in the Gantt view (omitted = expanded). */
+  collapsed?: boolean;
 }
 
 export interface Absence {

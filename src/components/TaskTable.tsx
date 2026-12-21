@@ -1,16 +1,17 @@
 import { useRef, useState, type PointerEvent as RPointerEvent } from 'react';
-import { addTask, applyChecked } from '../actions';
+import { addTask, applyChecked, toggleCollapsed } from '../actions';
 import { dayToISO, formatDay, parseDate } from '../model/dates';
 import { activeFilter } from '../model/filter';
 import { formatAssignments, formatDuration, formatPercent, formatPredecessors, parseAssignments, parseDuration, parsePercent, parsePredecessors } from '../model/format';
-import { findResourceByName, moveTaskTo, planMove, setPredecessors, setTaskResources, subtreeEnd, updateTask } from '../model/ops';
+import { findResourceByName, isSummary, moveTaskTo, planMove, setPredecessors, setTaskResources, subtreeEnd, updateTask } from '../model/ops';
+import { hiddenByCollapse, isCollapsed } from '../model/outline';
 import { displayEnd, displayStart, type Schedule } from '../model/scheduler';
 import { useStore } from '../store';
 import { Cell, DateCell } from './Cell';
 import { useDoubleClick } from './doubleClick';
 import { HEADER_H, ROW_H } from './timeline';
 
-/** `rows`: indexes of the tasks to show (filter applied). */
+/** `rows`: indexes of the tasks to show (filter and collapsed summary tasks applied). */
 export function TaskTable({ sched, rows }: { sched: Schedule; rows: number[] }) {
   const project = useStore((s) => s.project);
   const selectedId = useStore((s) => s.selectedId);
@@ -20,8 +21,12 @@ export function TaskTable({ sched, rows }: { sched: Schedule; rows: number[] }) 
   const { tasks } = project;
   const base = sched.baseCal;
   const tableRef = useRef<HTMLDivElement>(null);
+  /** `gap`: drop position among the rows shown (0 = above the first one). */
   const [rowDrag, setRowDrag] = useState<{ id: number; gap: number } | null>(null);
   const isDoubleClick = useDoubleClick();
+  // Rows hidden in collapsed summary tasks: a gap between two rows shown lies after them.
+  const hidden = hiddenByCollapse(tasks);
+  const taskGap = (gap: number) => (gap < rows.length ? rows[gap] : tasks.length);
 
   // --- Row drag and drop (grab a row by its number) ---
 
@@ -36,7 +41,7 @@ export function TaskTable({ sched, rows }: { sched: Schedule; rows: number[] }) 
     let active = false;
     const gapAt = (clientY: number) => {
       const top = tableRef.current!.getBoundingClientRect().top + HEADER_H;
-      return Math.max(0, Math.min(tasks.length, Math.round((clientY - top) / ROW_H)));
+      return Math.max(0, Math.min(rows.length, Math.round((clientY - top) / ROW_H)));
     };
     // Scrolls the pane when the pointer nears its top or bottom edge.
     const autoScroll = (clientY: number) => {
@@ -55,7 +60,7 @@ export function TaskTable({ sched, rows }: { sched: Schedule; rows: number[] }) 
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       setRowDrag(null);
-      if (active) applyChecked((p) => moveTaskTo(p, id, gapAt(ev.clientY)));
+      if (active) applyChecked((p) => moveTaskTo(p, id, taskGap(gapAt(ev.clientY)), hidden));
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
@@ -63,7 +68,7 @@ export function TaskTable({ sched, rows }: { sched: Schedule; rows: number[] }) 
 
   const dragFrom = rowDrag ? tasks.findIndex((t) => t.id === rowDrag.id) : -1;
   const dragEnd = dragFrom >= 0 ? subtreeEnd(tasks, dragFrom) : -1;
-  const plan = rowDrag && planMove(tasks, rowDrag.id, rowDrag.gap);
+  const plan = rowDrag && planMove(tasks, rowDrag.id, taskGap(rowDrag.gap), hidden);
 
   return (
     <div className={`table ${rowDrag ? 'row-dragging' : ''}`} ref={tableRef}>
@@ -104,12 +109,22 @@ export function TaskTable({ sched, rows }: { sched: Schedule; rows: number[] }) 
                 </svg>
               )}
             </div>
-            <Cell
-              value={t.name}
-              style={{ paddingLeft: 6 + t.level * 16 }}
-              onFocus={focus}
-              onCommit={(v) => apply((p) => updateTask(p, t.id, { name: v }))}
-            />
+            <div className="cell name-cell" style={{ paddingLeft: t.level * 16 }}>
+              {isSummary(tasks, i) ? (
+                <button
+                  className="outline-toggle"
+                  tabIndex={-1}
+                  aria-expanded={!isCollapsed(tasks, i)}
+                  title={isCollapsed(tasks, i) ? 'Show the subtasks (Alt+→)' : 'Hide the subtasks (Alt+←)'}
+                  onClick={() => toggleCollapsed(t.id)}
+                >
+                  {isCollapsed(tasks, i) ? '▸' : '▾'}
+                </button>
+              ) : (
+                <span className="outline-toggle" />
+              )}
+              <Cell value={t.name} onFocus={focus} onCommit={(v) => apply((p) => updateTask(p, t.id, { name: v }))} />
+            </div>
             {ts.summary ? (
               <Cell value={formatDuration(base.countWork(ts.start, ts.end))} />
             ) : (

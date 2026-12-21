@@ -115,22 +115,35 @@ export function moveTask(p: Project, id: number, dir: -1 | 1): Project {
  *
  * The block takes the level of the row above, or becomes the first child
  * when dropped right below a summary task.
+ *
+ * `hidden` (per index in `tasks`) marks the tasks hidden in a collapsed summary task:
+ * the row above is then the last one shown, so a block dropped below a collapsed summary
+ * task becomes its sibling, not a hidden subtask.
  */
-export function planMove(tasks: Task[], id: number, gap: number): { from: number; to: number; level: number } | null {
+export function planMove(
+  tasks: Task[],
+  id: number,
+  gap: number,
+  hidden?: boolean[],
+): { from: number; to: number; level: number } | null {
   const i = tasks.findIndex((t) => t.id === id);
   if (i < 0) return null;
   const e = subtreeEnd(tasks, i);
   if (gap >= i && gap <= e) return null;
   const rest = [...tasks.slice(0, i), ...tasks.slice(e)];
   const to = gap > i ? gap - (e - i) : gap;
-  const prev = rest[to - 1];
+  // Index in `tasks` of rest[k].
+  const orig = (k: number) => (k < i ? k : k + (e - i));
+  let above = to - 1;
+  while (hidden && above >= 0 && hidden[orig(above)]) above--;
+  const prev = rest[above];
   const next = rest[to];
   const level = !prev ? 0 : next && next.level > prev.level ? next.level : prev.level;
   return { from: i, to, level };
 }
 
-export function moveTaskTo(p: Project, id: number, gap: number): Project {
-  const plan = planMove(p.tasks, id, gap);
+export function moveTaskTo(p: Project, id: number, gap: number, hidden?: boolean[]): Project {
+  const plan = planMove(p.tasks, id, gap, hidden);
   if (!plan) return p;
   const { from, to, level } = plan;
   const e = subtreeEnd(p.tasks, from);

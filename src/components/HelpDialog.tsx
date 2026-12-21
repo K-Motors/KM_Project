@@ -60,6 +60,7 @@ const SHORTCUTS: [string, string][] = [
   ['Shift+Enter', 'Open the task information dialog'],
   ['Alt+Shift+→ / ←', 'Indent / Outdent'],
   ['Alt+Shift+↑ / ↓', 'Move the task among its siblings'],
+  ['Alt+← / Alt+→', 'Collapse / expand the summary task'],
   ['↑ / ↓', 'Select the previous / next task'],
   ['Enter / Esc', 'Confirm / cancel the cell being edited'],
 ];
@@ -189,6 +190,11 @@ export function HelpDialog() {
             <li>Indent a task (⇥) to make it a subtask of the task above, which becomes a <b>summary task</b>.</li>
             <li>Its dates, duration and % done are computed from its subtasks and cannot be edited.</li>
             <li>A link on a summary task applies to all its subtasks.</li>
+            <li>
+              Click the <b>▾</b> / <b>▸</b> arrow before its name to hide or show its subtasks (Alt+← / Alt+→ on the
+              selected task). <b>Collapse all</b>, <b>Expand all</b> and <b>Show level…</b> in the toolbar act on the
+              whole outline. The collapsed tasks are saved with the project; row numbers do not change.
+            </li>
           </ul>
         </section>
 

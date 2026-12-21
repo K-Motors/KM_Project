@@ -13,7 +13,7 @@ It runs entirely in the browser — no server, no account — and stores project
 - **Automatic scheduling** (as soon as possible), recomputed on every change:
   - durations in working days, weekends and French public holidays excluded (holidays can be turned off);
   - four dependency types with positive or negative lag: finish-to-start, start-to-start, finish-to-finish, start-to-finish;
-  - **summary tasks** through indentation — their dates span their subtasks, and their dependencies apply to every subtask;
+  - **summary tasks** through indentation — their dates span their subtasks, and their dependencies apply to every subtask; they can be **collapsed** to hide their subtasks (one by one, all at once, or down to an outline level), and the outline is saved with the project;
   - **milestones** (duration 0);
   - "start no earlier than" constraints, set by typing a start date or dragging a bar;
   - **percent complete** per task, rolled up to summary tasks and to the whole project (weighted by duration), shown as a darker band inside the Gantt bars;
@@ -113,6 +113,10 @@ The installers are not code-signed: Windows SmartScreen and macOS Gatekeeper sho
 
 Summary task durations and dates are computed and read-only, and summary tasks cannot have resources.
 
+#### Collapsing summary tasks
+
+Click the ▾ / ▸ arrow before the name of a summary task to hide or show its subtasks, or press Alt+← / Alt+→ on the selected task (Alt+← on a subtask collapses its summary task). The toolbar has **Collapse all**, **Expand all** and **Show level…** (e.g. *Level 2*: the top-level tasks and their direct subtasks). Row numbers do not change, the Gantt bars of collapsed summary tasks stay visible, and links to hidden tasks are not drawn. The outline is saved in the file (`collapsed` on the task), and collapsing or expanding can be undone. When a filter is active, collapsed summary tasks still hide their subtasks.
+
 #### Reordering tasks
 
 Grab a task by its row number (`#` column) and drop it elsewhere: it moves with its subtasks, and a blue line shows where it will land. The task takes the level of the row above it, or becomes the first subtask when dropped right below a summary task. Use indent / outdent afterwards to adjust its level. Alt+Shift+↑ / ↓ moves the selected task among its siblings from the keyboard.
@@ -176,6 +180,7 @@ Projects are saved as indented JSON with the `.kmproj` extension, so they are ea
 ```
 
 - Task order in the array is the display order; `level` defines the hierarchy (a task followed by deeper tasks is a summary task).
+- `collapsed: true` marks a summary task whose subtasks are hidden (omitted when expanded).
 - `duration` and `lag` are in working days. `percentComplete` (0–100) is omitted when 0. Computed dates are not stored: they are recalculated when the file is opened.
 - Link `type`: `FS`, `SS`, `FF` or `SF`.
 - Files are validated when opened; files written by a newer version of the format are rejected.
@@ -208,6 +213,7 @@ src/
 │   ├── calendar.ts     Working calendar, French public holidays, resource absences
 │   ├── scheduler.ts    Forward-pass scheduling, summary tasks, cycle detection
 │   ├── ops.ts          Immutable task and resource operations (insert, delete, indent, move, link, assign…)
+│   ├── outline.ts      Collapsed summary tasks: rows hidden, collapse / expand / show level
 │   ├── format.ts       Text ⇄ value conversion for table cells
 │   ├── project.ts      Empty/demo projects, file serialisation and validation
 │   └── workload.ts     Daily resource load and capacity, per-period totals and overloads

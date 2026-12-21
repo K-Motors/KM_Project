@@ -4,6 +4,7 @@ import { isDesktop } from '../io/file';
 import { useRecentFiles } from '../io/recent';
 import { activeFilter, NO_FILTER, type StatusFilter } from '../model/filter';
 import { existingGroup, projectGroups } from '../model/groups';
+import { outlineDepth } from '../model/outline';
 import type { ISODate } from '../model/types';
 import { useStore, type View, type Zoom } from '../store';
 import { useTheme, type Theme } from '../theme';
@@ -233,6 +234,7 @@ function GanttActions() {
         <button onClick={() => actions.moveSelected(-1)} disabled={!hasSelection || filtered} title={rowTitle('Move up (Alt+Shift+↑)')}>↑</button>
         <button onClick={() => actions.moveSelected(1)} disabled={!hasSelection || filtered} title={rowTitle('Move down (Alt+Shift+↓)')}>↓</button>
       </div>
+      <OutlineActions />
       <ZoomSelect />
       <div className="group">
         <button
@@ -246,6 +248,33 @@ function GanttActions() {
       </div>
       <GanttFilter />
     </>
+  );
+}
+
+/** Collapse / expand the summary tasks (disabled when there is none). */
+function OutlineActions() {
+  const depth = useStore((s) => outlineDepth(s.project.tasks));
+  const none = depth < 2;
+  return (
+    <div className="group">
+      <button onClick={actions.collapseAll} disabled={none} title="Collapse all the summary tasks (Alt+← on the selected one)">
+        ▸ Collapse all
+      </button>
+      <button onClick={actions.expandAll} disabled={none} title="Expand all the summary tasks (Alt+→ on the selected one)">
+        ▾ Expand all
+      </button>
+      <select
+        value=""
+        disabled={none}
+        title="Show the tasks down to this outline level"
+        onChange={(e) => e.target.value && actions.showOutlineLevel(Number(e.target.value))}
+      >
+        <option value="">Show level…</option>
+        {Array.from({ length: depth }, (_, i) => (
+          <option key={i} value={i + 1}>{i + 1 === depth ? `Level ${i + 1} (all)` : `Level ${i + 1}`}</option>
+        ))}
+      </select>
+    </div>
   );
 }
 

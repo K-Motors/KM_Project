@@ -284,6 +284,21 @@ input.cell:focus { outline: 2px solid var(--accent); outline-offset: -2px; backg
 .date-button:hover { color: var(--accent); }
 .date-picker { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; padding: 0; border: 0; opacity: 0; pointer-events: none; }
 .new-row input::placeholder { color: var(--faint); font-style: italic; }
+/* Name cell: ▸/▾ button of the summary tasks, then the name. */
+.cell.name-cell { padding-right: 0; gap: 0; }
+.name-cell .cell { flex: 1; padding-left: 2px; border-right: none; }
+.outline-toggle {
+  flex: none;
+  width: 18px;
+  height: 100%;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1;
+}
+button.outline-toggle:hover:not(:disabled) { color: var(--accent); }
 
 /* --- Gantt --- */
 .gantt-wrap { position: relative; }

@@ -9,6 +9,7 @@ import { Toolbar } from './components/Toolbar';
 import { WorkloadView } from './components/WorkloadView';
 import { formatDay, todayDay } from './model/dates';
 import { visibleRows } from './model/filter';
+import { shownAncestor, withoutCollapsed } from './model/outline';
 import { scheduleProject } from './model/scheduler';
 import { useStore } from './store';
 import { windowTitle } from './version';
@@ -17,7 +18,7 @@ function isEditing(target: EventTarget | null): boolean {
   return target instanceof HTMLElement && /^(INPUT|SELECT|TEXTAREA)$/.test(target.tagName);
 }
 
-/** `rows`: indexes of the task rows shown in the Gantt view (filter applied). */
+/** `rows`: indexes of the task rows shown in the Gantt view (filter and collapsed summary tasks applied). */
 function useShortcuts(rows: RefObject<number[]>) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -61,8 +62,12 @@ function useShortcuts(rows: RefObject<number[]>) {
         actions.moveSelected(-1);
       } else if (e.altKey && e.shiftKey && e.key === 'ArrowDown') {
         actions.moveSelected(1);
+      } else if (e.altKey && !e.shiftKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) {
+        e.preventDefault(); // Alt+← is also the browser's "Back"
+        if (e.key === 'ArrowLeft') actions.collapseSelected();
+        else actions.expandSelected();
       } else if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
-        // Moves through the rows shown, skipping those hidden by the filter.
+        // Moves through the rows shown, skipping those hidden by the filter or a collapsed summary task.
         const { tasks } = s.project;
         const shown = rows.current;
         const i = shown.findIndex((r) => tasks[r]?.id === s.selectedId);
@@ -116,16 +121,20 @@ export function App() {
   const ganttFilter = useStore((s) => s.ganttFilter);
   const selectedId = useStore((s) => s.selectedId);
   const sched = useMemo(() => scheduleProject(project), [project]);
-  const rows = useMemo(() => visibleRows(project, sched, ganttFilter, todayDay()), [project, sched, ganttFilter]);
+  const filteredRows = useMemo(() => visibleRows(project, sched, ganttFilter, todayDay()), [project, sched, ganttFilter]);
+  const rows = useMemo(() => withoutCollapsed(project.tasks, filteredRows), [project.tasks, filteredRows]);
   const rowsRef = useRef(rows);
   rowsRef.current = rows;
-  const filtered = rows.length < project.tasks.length;
+  const someHidden = rows.length < project.tasks.length;
 
   useShortcuts(rowsRef);
-  // A task hidden by the filter is deselected, so that Delete or Info… never act on an invisible task.
+  // A hidden task is not left selected, so that Delete or Info… never act on an invisible task:
+  // the selection goes to its collapsed summary task, or is cleared if the filter hides it.
   useEffect(() => {
-    if (selectedId !== null && !rows.some((r) => project.tasks[r].id === selectedId)) useStore.getState().select(null);
-  }, [rows, selectedId, project.tasks]);
+    if (selectedId === null || rows.some((r) => project.tasks[r].id === selectedId)) return;
+    const collapsed = filteredRows.some((r) => project.tasks[r].id === selectedId);
+    useStore.getState().select(collapsed ? shownAncestor(project.tasks, rows, selectedId) : null);
+  }, [rows, filteredRows, selectedId, project.tasks]);
   useEffect(() => {
     document.title = windowTitle(fileName ?? project.name, dirty);
   }, [dirty, fileName, project.name]);
@@ -145,7 +154,7 @@ export function App() {
       <footer className="statusbar">
         <span>{fileName ? `${fileName}${dirty ? ' (modified)' : ''}` : dirty ? 'Not saved' : 'New file'}</span>
         <span>
-          {project.tasks.length} task(s){filtered && ` (${rows.length} shown)`} · {project.resources.length} resource(s) · from {formatDay(sched.start)} to{' '}
+          {project.tasks.length} task(s){someHidden && ` (${rows.length} shown)`} · {project.resources.length} resource(s) · from {formatDay(sched.start)} to{' '}
           {formatDay(sched.end - 1)} · {sched.baseCal.countWork(sched.start, sched.end)} working days ·{' '}
           {sched.percent}% complete
         </span>
